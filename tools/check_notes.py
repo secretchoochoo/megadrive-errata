@@ -5,7 +5,8 @@
 Usage: python3 tools/check_notes.py [--self-test]
 
 Rules checked per note:
-  * frontmatter parses as YAML (PyYAML) and has exactly id, title, area, evidence, agreement, with allowed values;
+  * frontmatter parses as YAML (PyYAML) and has exactly id, title, area, evidence, agreement, with allowed values,
+    and no key appears twice (PyYAML alone would keep only the last value);
   * agreement manual-wrong needs evidence at emulator or higher;
   * evidence above manuals-agree needs an Evidence section, at least one row in
     evidence.tsv for the note, and a row of a type that supports the level;
@@ -39,6 +40,13 @@ Rules checked per note:
     note too. The self-test fills templates/note.md and checks the result passes;
   * INVENTORY.md equals a fresh generation from inventory.tsv (tools/make_inventory_md.py);
   * the Evidence section's links and the evidence.tsv rows match one to one, in order;
+  * every Evidence bullet holding a link has the form '- <Label>: [<text>](<link>)', with
+    Label one of Emulator, Community, Test ROM, Test ROM result, Hardware (a
+    parenthesised qualifier may follow), the label allows its paired row's
+    source_kind (LABEL_KINDS), and the bullet names the row's project: a Test ROM
+    bullet's text starts with '<project>, ', a Test ROM result bullet names it
+    anywhere after the label, any other bullet names it in the link text (whole
+    word, any case, a trailing parenthesised part of the project left out);
   * the note has no first-person wording (I, we, my, our, me, us outside code spans and links);
   * a note graded community needs a community row (a documented secondary source);
   * a manual-wrong note cites the manual's page (p.N, page N, Table X-N, bulletin #N) in
@@ -55,7 +63,8 @@ Rules checked per note:
     produces no other;
   * evidence_type and source_kind pair up (hardware-hardware, test-rom-test-rom or test-rom-result,
     emulator-emulator or die-derived, community-community);
-  * the id equals the path without .md with / replaced by -;
+  * the id equals the path without .md with / replaced by -, no two notes share an id,
+    and every evidence.tsv row's id is a note's id (id_problems);
   * inventory.tsv and evidence.tsv have exactly the documented header and field counts,
     and no *.tsv anywhere in the repository contains a double quote, which breaks
     GitHub's table view;
@@ -101,6 +110,17 @@ EMULATOR_PREFIXES = ("genesis-plus-gx", "picodrive", "blastem", "nuked-opn2", "n
 # Renamed forks on neither list are left to review.
 NAME_ALIASES = {"gpgx_debugger": "genesis-plus-gx", "rg350_picodrive": "picodrive", "vectordrive": "picodrive"}
 DIE_DERIVED = {"Nuked-MD", "Nuked-OPN2"}
+# The label that starts an Evidence bullet, and the source_kind values its paired
+# evidence.tsv row may have. A parenthesised qualifier after the label, as in
+# 'Emulator (dissenting)', is allowed and ignored.
+LABEL_KINDS = {
+    "Emulator": {"emulator", "die-derived"},
+    "Community": {"community"},
+    "Test ROM": {"test-rom"},
+    "Test ROM result": {"test-rom-result"},
+    "Hardware": {"hardware"},
+}
+EVIDENCE_BULLET = re.compile(r"^- ([^:\n]+): \[([^\]]*)\]\((\S+?)\)(.*)$")
 # A console model named in a test-rom-result note. "Mega Drive" or "Genesis" alone
 # does not count: it names the platform, which an emulator run also matches.
 CONSOLE = re.compile(r"\bModel [123]\b|\bNomad\b|\bMega Jet\b|\bTeradrive\b|\bCDX\b|\bWondermega\b|\bMulti-Mega\b")
@@ -201,19 +221,46 @@ def unpinned_github(url):
     return "GitHub link is not pinned (blob/<40-hex commit>/path#Ln or an issue comment): %s" % url
 
 
+class FrontmatterLoader(yaml.SafeLoader):
+    """SafeLoader that records repeated mapping keys instead of keeping only the
+    last value, so a note cannot hide a second evidence or agreement value."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                self.merge_keys = True
+                continue
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                if key in seen:
+                    self.repeated_keys.append(key)
+                seen.add(key)
+            except TypeError:
+                pass
+        return super().construct_mapping(node, deep=deep)
+
+
 def parse(text):
     m = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
     if not m:
         return None, text
+    loader = FrontmatterLoader(m.group(1))
+    loader.repeated_keys = []
+    loader.merge_keys = False
     try:
-        data = yaml.safe_load(m.group(1))
+        data = loader.get_single_data()
     except yaml.YAMLError as e:
         return {"__yaml_error": str(e).replace("\n", " ")}, m.group(2)
+    finally:
+        loader.dispose()
     if not isinstance(data, dict):
         return {"__yaml_error": "frontmatter is not a mapping"}, m.group(2)
     fm = dict(data)
     order = list(data)
     fm["__order"] = order
+    fm["__repeated"] = loader.repeated_keys
+    fm["__merge"] = loader.merge_keys
     return fm, m.group(2)
 
 
@@ -320,6 +367,88 @@ def distinct_documents(files, same_doc):
     return len({find(f) for f in files})
 
 
+def names_project(project, text):
+    """True when text names the project: its name without a trailing
+    parenthesised part ('testpico (notaz)' is named by 'testpico'), as a whole
+    word, compared case-insensitively."""
+    name = re.sub(r"\s*\([^)]*\)\s*$", "", project).strip() or project.strip()
+    return bool(re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", text, re.I))
+
+
+def rom_test_name(project, text):
+    """The test name in a Test ROM bullet's text '<project>, <test name>', else
+    None. The project may be written in any case and without a trailing
+    parenthesised part ('testpico, time loop' for 'testpico (notaz)')."""
+    full = project.strip()
+    short = re.sub(r"\s*\([^)]*\)\s*$", "", full).strip()
+    for name in dict.fromkeys(n for n in (full, short) if n):
+        if text[:len(name) + 2].lower() == name.lower() + ", ":
+            rest = text[len(name) + 2:].strip()
+            return rest or None
+    return None
+
+
+def evidence_bullet_problems(esec, mine):
+    """Problems with the Evidence bullets against their paired evidence.tsv rows
+    (mine, URLs normalised). Every bullet holding a URL has the form
+    '- <Label>: [<text>](<link>) ...'. When the bullets' links equal the rows'
+    targets in order, each bullet is paired with its row: the label must allow
+    the row's source_kind (LABEL_KINDS), and the bullet must name the row's
+    project: a Test ROM bullet's text starts with '<project>, ', a Test ROM
+    result bullet names it anywhere after the label (its link text names the
+    report), any other bullet names it in the link text (names_project)."""
+    errs, parsed = [], []
+    items, cur = [], None
+    for line in esec.split("\n"):
+        if line.startswith("- "):
+            cur = [line]
+            items.append(cur)
+        elif not line.strip():
+            cur = None
+        elif cur is not None:
+            cur.append(line.strip())
+        elif body_urls(line):
+            errs.append("Evidence link outside a bullet; give each evidence item its own bullet: %s" % line.strip()[:60])
+    for item in items:
+        whole = " ".join(item)
+        urls = body_urls(whole)
+        if not urls:
+            continue
+        if len(urls) > 1:
+            errs.append("Evidence bullet holds more than one link; give each evidence item its own bullet: %s" % whole[:60])
+            continue
+        m = EVIDENCE_BULLET.match(whole)
+        if not m:
+            errs.append("Evidence bullet with a link must have the form '- <Label>: [<text>](<link>)': %s" % whole[:60])
+            continue
+        parsed.append((m.group(1), m.group(2), normalize_url(m.group(3)), m.group(4)))
+    if [p[2] for p in parsed] != [r["target"] for r in mine]:
+        if not errs and [normalize_url(u) for u in body_urls(esec)] == [r["target"] for r in mine]:
+            errs.append("Evidence bullets do not pair one-to-one with their evidence.tsv rows")
+        return errs
+    for (label, text, url, rest), r in zip(parsed, mine):
+        base = re.sub(r"\s*\([^)]*\)$", "", label).strip()
+        allowed = LABEL_KINDS.get(base)
+        if allowed is None:
+            errs.append("Evidence bullet label %r is not one of %s (an optional parenthesised qualifier may follow)" % (label, sorted(LABEL_KINDS)))
+            continue
+        kind = r.get("source_kind")
+        if kind in KINDS and kind not in allowed:
+            errs.append("Evidence bullet labelled %r is paired with an evidence.tsv row of source_kind %s (allowed: %s): %s" % (label, kind, sorted(allowed), url))
+        project = (r.get("project") or "").strip()
+        if not project:
+            continue
+        if base == "Test ROM":
+            ok = rom_test_name(project, text) is not None
+        elif base == "Test ROM result":
+            ok = names_project(project, text + rest)
+        else:
+            ok = names_project(project, text)
+        if not ok:
+            errs.append("Evidence bullet [%s] does not name its row's project %r: %s" % (text[:40], project, url))
+    return errs
+
+
 def check_note(text, inv_files, rows, same_doc=(), path_id=None):
     """Return a list of problems for one note. rows are evidence.tsv dicts."""
     errs = []
@@ -333,6 +462,10 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
             errs.append("frontmatter value %s is not a string" % k)
     for h in sorted({h for h in re.findall(r"^## (.+?)\s*$", body, re.M) if len(re.findall(r"^## %s\s*$" % re.escape(h), body, re.M)) > 1}):
         errs.append("section '## %s' appears more than once" % h)
+    for k in fm["__repeated"]:
+        errs.append("key %r appears more than once in the frontmatter" % (k,))
+    if fm["__merge"]:
+        errs.append("frontmatter uses a YAML merge key (<<), which can hide a repeated key")
     if fm["__order"] != KEYS:
         errs.append("frontmatter keys must be exactly %s, got %s" % (KEYS, fm["__order"]))
     ev, ag = fm.get("evidence"), fm.get("agreement")
@@ -357,6 +490,7 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
     kind_of = {r["target"]: r.get("source_kind") for r in mine}
     project_of = {r["target"]: r.get("project") for r in mine}
     bullets_ev = [(a, b, normalize_url(u)) for a, b, u in re.findall(r"^- ([^:\n]+): \[([^\]]*)\]\((\S+?)\)", esec or "", re.M)]
+    errs += evidence_bullet_problems(esec or "", mine)
     if ev in LEVELS and LEVELS.index(ev) > LEVELS.index("manuals-agree"):
         if esec is None:
             errs.append("evidence %s needs an Evidence section" % ev)
@@ -393,14 +527,13 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
         if u not in targets and unpinned_github(u):
             errs.append(unpinned_github(u))
     for r in mine:
-        if r.get("source_kind") == "test-rom-result":
+        if r.get("source_kind") == "test-rom-result" and (r.get("project") or "").strip():
             m = re.search(r"Covers:\s*(.*?)\.?\s*$", r.get("note") or "")
             names = [n.strip() for n in m.group(1).split(";") if n.strip()] if m else []
             if not names:
                 errs.append("test-rom-result row for %s needs a note ending in 'Covers: <test names>'" % r["target"])
             for n in names:
-                label = "%s, %s" % (r.get("project"), n)
-                backed = any(b_type == "Test ROM" and b_label == label
+                backed = any(re.sub(r"\s*\([^)]*\)$", "", b_type).strip() == "Test ROM" and rom_test_name(r.get("project") or "", b_label) == n
                              and kind_of.get(b_url) == "test-rom"
                              and project_of.get(b_url) == r.get("project")
                              for b_type, b_label, b_url in bullets_ev)
@@ -529,6 +662,21 @@ def note_files(root):
     return sorted(found)
 
 
+def id_problems(note_ids, rows):
+    """note_ids lists (path, id) per note. Return (path, problem) pairs: a note
+    whose id an earlier note already uses, and ('evidence.tsv', problem) for an
+    evidence.tsv row whose id no note has."""
+    out, seen = [], set()
+    for path, nid in note_ids:
+        if nid in seen:
+            out.append((path, "duplicate id"))
+        seen.add(nid)
+    for r in rows:
+        if r["id"] not in seen:
+            out.append(("evidence.tsv", "row for unknown note id %s" % r["id"]))
+    return out
+
+
 def run():
     for req in ("inventory.tsv", "evidence.tsv"):
         if not os.path.exists(os.path.join(ROOT, req)):
@@ -544,27 +692,29 @@ def run():
             print("%s: %s" % (rel, q))
             bad += 1
     notes = note_files(ROOT)
-    ids = set()
+    per_note, note_ids = {}, []
     for n in notes:
+        rel = os.path.relpath(n, ROOT)
         text = open(n).read()
-        errs = check_note(text, inv, rows, same_doc, os.path.relpath(n, ROOT)[:-3].replace(os.sep, "-"))
+        per_note[rel] = check_note(text, inv, rows, same_doc, rel[:-3].replace(os.sep, "-"))
         fm, _ = parse(text)
         if fm and isinstance(fm.get("id"), str):
-            if fm["id"] in ids:
-                errs.append("duplicate id")
-            ids.add(fm["id"])
-        for e in errs:
-            print("%s: %s" % (os.path.relpath(n, ROOT), e))
-        bad += bool(errs)
+            note_ids.append((rel, fm["id"]))
+    for rel, e in id_problems(note_ids, []):
+        per_note[rel].append(e)
+    for rel in sorted(per_note):
+        for e in per_note[rel]:
+            print("%s: %s" % (rel, e))
+        bad += bool(per_note[rel])
     if inventory_problem(open(os.path.join(ROOT, "INVENTORY.md")).read() if os.path.exists(os.path.join(ROOT, "INVENTORY.md")) else None, inv_rows):
         print("INVENTORY.md is out of date; run python3 tools/make_inventory_md.py")
         bad += 1
     for f in revision_cycles(inv_rows):
         print("inventory.tsv: circular 'revision of' chain through %s" % f)
         bad += 1
-    for r in rows:
-        if r["id"] not in ids:
-            print("evidence.tsv: row for unknown note id %s" % r["id"])
+    for rel, e in id_problems(note_ids, rows):
+        if rel == "evidence.tsv":
+            print("evidence.tsv: %s" % e)
             bad += 1
     print("%d notes checked, %d with problems" % (len(notes), bad))
     return 1 if bad else 0
@@ -585,7 +735,7 @@ def self_test():
 
     def make(rows, ev="emulator", ag="manual-wrong"):
         typ = {"test-rom": "Test ROM", "test-rom-result": "Test ROM result", "community": "Community"}
-        sec = "".join("- %s: [%s](%s). text.\n" % (typ.get(r.get("source_kind"), "Emulator"), r.get("label", "x"), r["target"]) for r in rows)
+        sec = "".join("- %s: [%s](%s). text.\n" % (typ.get(r.get("source_kind"), "Emulator"), r.get("label", r["project"]), r["target"]) for r in rows)
         text = ("---\nid: n1\ntitle: T\narea: cpu\nevidence: %s\nagreement: %s\n---\n\n# T\n\nFact. The manual says so on p.1.\n\n"
                 "## Sources\n\n- *Doc*, p.1. Inventory: `Doc.pdf`.\n\n## Evidence\n\n%s" % (ev, ag, sec))
         return text, rows
@@ -658,6 +808,14 @@ def self_test():
     E_FP = "first-person wording"
     E_DUPSEC = "appears more than once"
     E_CONSOLE = "names the console it ran on"
+    E_DUPKEY = "appears more than once in the frontmatter"
+    E_MERGE = "uses a YAML merge key"
+    E_TWOLINKS = "holds more than one link"
+    E_OUTSIDE = "Evidence link outside a bullet"
+    E_LABEL = "is paired with an evidence.tsv row of source_kind"
+    E_LABELNAME = "is not one of"
+    E_PROJECT = "does not name its row's project"
+    E_FORM = "Evidence bullet with a link must have the form"
 
     # (name, (text, rows), expected): expected None means the note must pass; otherwise a
     # tuple of error substrings: every one must be reported and every error must match one,
@@ -666,7 +824,7 @@ def self_test():
         ("good note, two emulators", make(two), None),
         ("good note, one die-derived core", make([row(u3, "Nuked-MD", "die-derived")]), None),
         ("community grade with only an emulator row", community(two[:1]), (E_COMM,)),
-        ("community grade with only test-rom rows", community([dict(r, evidence_type="test-rom", source_kind="test-rom") for r in two]), (E_COMM,)),
+        ("community grade with only test-rom rows", community([dict(r, evidence_type="test-rom", source_kind="test-rom", label=r["project"] + ", t1") for r in two]), (E_COMM,)),
         ("community grade with no rows and no Evidence section", (community([])[0].split("## Evidence")[0], []), (E_NOSEC, E_NOROW, E_COMM)),
         ("community grade with a community row", community(plutie), None),
         ("manual-wrong with no page citation", (good.replace(" The manual says so on p.1.", " The manual says so."), two), (E_PAGE,)),
@@ -689,6 +847,9 @@ def self_test():
         ("die-derived label on another project", make([row(u1, "Emu One", "die-derived"), row(u2, "Emu Two")]), (E_DIE,)),
         ("Nuked-MD labelled as plain emulator", make([row(u3, "Nuked-MD"), row(u1, "Emu One")]), (E_NUKED,)),
         ("status key present", (good.replace("agreement: manual-wrong", "agreement: manual-wrong\nstatus: verified"), two), (E_KEYS,)),
+        ("duplicate evidence key in frontmatter", (good.replace("evidence: emulator", "evidence: manual\nevidence: emulator"), two), (E_DUPKEY,)),
+        ("duplicate agreement key in frontmatter", (good.replace("agreement: manual-wrong", "agreement: open\nagreement: manual-wrong"), two), (E_DUPKEY,)),
+        ("merge key hiding a second evidence value", (good.replace("evidence: emulator", "<<: {evidence: manual}\nevidence: emulator"), two), (E_MERGE, E_KEYS)),
         ("non-string frontmatter value", (good.replace("title: T", "title: 12"), two), (E_NOTSTR,)),
         ("bad evidence value", (good.replace("evidence: emulator", "evidence: banana"), two), (E_BADEV,)),
         ("bad agreement value", (good.replace("manual-wrong", "wrong"), two), (E_BADAG,)),
@@ -711,7 +872,7 @@ def self_test():
         ("community row on a gist link", community([comm("https://gist.github.com/a/0123abc")]), (E_GHURL,)),
         ("unpinned GitHub link in Notes", (good + "\n## Notes\n\nSee [y](%s).\n" % branch, two), (E_UNPINNED,)),
         ("bare unpinned GitHub link in the fact paragraph", (good.replace("Fact.", "Fact, see %s." % branch), two), (E_UNPINNED,)),
-        ("unpinned GitHub autolink in an Evidence bullet", (good + "- Emulator: y <%s>.\n" % branch, two), (E_UNPINNED, E_LINKS)),
+        ("unpinned GitHub autolink in an Evidence bullet", (good + "- Emulator: y <%s>.\n" % branch, two), (E_UNPINNED, E_LINKS, E_FORM)),
         ("second Evidence section with an unpinned link", (good + "\n## Evidence\n\n- Emulator: [y](%s).\n" % branch, two), (E_DUPSEC, E_UNPINNED)),
         ("protocol-relative unpinned GitHub link in Notes", (good + "\n## Notes\n\nSee [y](//github.com/x/y/tree/main/z).\n", two), (E_UNPINNED,)),
         ("bare protocol-relative GitHub link in the fact paragraph", (good.replace("Fact.", "Fact, see //GitHub.com/x/y/tree/main/z."), two), (E_UNPINNED,)),
@@ -723,6 +884,28 @@ def self_test():
         ("renamed fork on the alias list counts once", make([row(gpgx, "Genesis Plus GX"), row(gpgx.replace("ekeeke/Genesis-Plus-GX", "someone/gpgx_debugger"), "GPGX debugger")]), (E_COUNT,)),
         ("repeated Notes section", (good + "\n## Notes\n\nOne.\n\n## Notes\n\nTwo.\n", two), (E_DUPSEC,)),
         ("pinned GitHub link, issue comment and other site in Notes", (good + "\n## Notes\n\nSee [a](%s), [b](%s) and https://www.plutiedev.com/z.\n" % (u4, ic), two), None),
+        ("Emulator bullet paired with a community row", (community(plutie)[0].replace("- Community: [Ref](https://www.plutiedev.com/y)", "- Emulator: [Ref](https://www.plutiedev.com/y)"), plutie), (E_LABEL,)),
+        ("Community bullet paired with an emulator row", (good.replace("- Emulator: [Emu One]", "- Community: [Emu One]"), two), (E_LABEL,)),
+        ("Test ROM bullet paired with an emulator row", (good.replace("- Emulator: [Emu One]", "- Test ROM: [Emu One, f.c]"), two), (E_LABEL,)),
+        ("Emulator bullet paired with a test-rom row", (tr([tr_src, dict(tr_src, label="Test ROM, t2", target=u2), tr_res])[0].replace("- Test ROM: [Test ROM, t2]", "- Emulator: [Test ROM, t2]"), [tr_src, dict(tr_src, label="Test ROM, t2", target=u2), tr_res]), (E_LABEL,)),
+        ("unknown Evidence bullet label", (good.replace("- Emulator: [Emu One]", "- Emulatr: [Emu One]"), two), (E_LABELNAME,)),
+        ("qualified Emulator label on an emulator row", (good.replace("- Emulator: [Emu One]", "- Emulator (dissenting): [Emu One]"), two), None),
+        ("Evidence bullet with a link but no label", (good.replace("- Emulator: [Emu One]", "- [Emu One]"), two), (E_FORM,)),
+        ("Emulator bullet naming another project", (good.replace("- Emulator: [Emu One]", "- Emulator: [Emu Two]"), two), (E_PROJECT,)),
+        ("Emulator bullet naming its project in another case", (good.replace("- Emulator: [Emu One]", "- Emulator: [EMU ONE, f.c]"), two), None),
+        ("project with a parenthesised part named by its main name", (make(two)[0].replace("[Emu One]", "[Emu One's vectors, f.c]"), [row(u1, "Emu One (vectors)"), two[1]]), None),
+        ("Emulator bullet naming the project only inside a longer word", (good.replace("- Emulator: [Emu One]", "- Emulator: [Emu Onesie]"), two), (E_PROJECT,)),
+        ("Test ROM bullet whose text does not start with its project", tr([tr_src, dict(tr_src, label="Other ROM, t2", target=u2), tr_res]), (E_PROJECT,)),
+        ("Test ROM bullet naming its project, but not first", tr([tr_src, dict(tr_src, label="t2 of Test ROM", target=u2), tr_res]), (E_PROJECT,)),
+        ("Test ROM result bullet naming its project after the link", (tr([tr_src, dict(tr_res, label="issue 5, run report")])[0].replace("](%s). text." % ic, "](%s). Test ROM run on a Model 2." % ic), [tr_src, dict(tr_res, label="issue 5, run report")]), None),
+        ("two evidence links in one bullet", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, ") and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
+        ("second evidence link on a continuation line", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, "). text.\n  and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
+        ("evidence link in a paragraph, not a bullet", (good.replace("- Emulator: [Emu Two](%s). text." % u2, "See [Emu Two](%s)." % u2).replace(". text.\nSee", ". text.\n\nSee"), two), (E_OUTSIDE,)),
+        ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
+        ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
+        ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
+        ("Test ROM result bullet that never names its project", tr([tr_src, dict(tr_res, label="issue 5, run report")]), (E_PROJECT,)),
+        ("Covers name on a Test ROM bullet backed by a non-test-rom row of the project", (tr([tr_src, tr_res])[0], [dict(tr_src, source_kind="test-rom-result", note="Run on a Model 2. Covers: t1."), tr_res]), (E_LABEL, E_COVERS, E_RESULT, E_TRNEED)),
         ("duplicate evidence bullet", (good + "- Emulator: [x](%s). text.\n" % u1, two), (E_LINKS,)),
         ("duplicate evidence.tsv row", (good, two + [two[0]]), (E_LINKS,)),
         ("bullet differs from its row", (good, [two[0], dict(two[1], target=u2.replace("#L5", "#L6"))]), (E_LINKS,)),
@@ -768,7 +951,7 @@ def self_test():
         ("result row with an empty note", tr([tr_src, dict(tr_res, note="")]), (E_COVERS_NONE, E_CONSOLE)),
         ("result row covering a test that has no bullet", tr([tr_src, dict(tr_res, note="Run on a Model 2. Covers: t9.")]), (E_COVERS,)),
         ("Covers name that only matches an Emulator bullet", tr([dict(tr_src, label="Test ROM, t2", target=u2), dict(row(u3, "Test ROM"), label="Test ROM, t1"), tr_res]), (E_COVERS,)),
-        ("Covers name matching a bullet whose type is not Test ROM", (tr([tr_src, tr_res])[0].replace("- Test ROM: [Test ROM, t1]", "- Emulator: [Test ROM, t1]"), [tr_src, tr_res]), (E_COVERS,)),
+        ("Covers name matching a bullet whose type is not Test ROM", (tr([tr_src, tr_res])[0].replace("- Test ROM: [Test ROM, t1]", "- Emulator: [Test ROM, t1]"), [tr_src, tr_res]), (E_COVERS, E_LABEL)),
         ("result row covering a test of another project", tr([tr_src, dict(tr_res, note="Run on a Model 2. Covers: t1; other.")]), (E_COVERS,)),
         ("result row covering two tests, both with bullets", tr([tr_src, dict(tr_src, label="Test ROM, t2", target=u2), dict(tr_res, note="Run on a Model 2. Covers: t1; t2.")]), None),
         ("test-rom grade with no result row", tr([tr_src]), (E_TRNEED,)),
@@ -852,6 +1035,12 @@ def self_test():
     ] + [("first person caught: %s" % t, first_person(t) is None, False) for t in fp_pos] \
       + [("no false positive: %s" % t, first_person(t) is not None, False) for t in fp_neg]
     inv_cases += [
+        ("ids: a second note with the same id is reported", id_problems([("a.md", "x"), ("b.md", "x")], []) != [("b.md", "duplicate id")], False),
+        ("ids: distinct ids pass", bool(id_problems([("a.md", "x"), ("b.md", "y")], [{"id": "x"}, {"id": "y"}])), False),
+        ("ids: an evidence.tsv row for an unknown id is reported", id_problems([("a.md", "x")], [{"id": "x"}, {"id": "z"}]) != [("evidence.tsv", "row for unknown note id z")], False),
+        ("host: an upper-case GitHub host is GitHub", not is_github("https://GITHUB.COM/a/b/blob/%s/f.c#L1" % sha), False),
+        ("host: an upper-case raw host is GitHub", not is_github("https://Raw.GitHubUserContent.com/a/b/main/f.c"), False),
+        ("host: another site is not GitHub", is_github("https://www.plutiedev.com/x"), False),
         ("circular revision-of pair", bool(revision_cycles(cyc)), True),
         ("one-way revision-of chain", bool(revision_cycles(chain)), False),
         ("later and earlier revision wording", bool(revision_cycles(later)), False),
