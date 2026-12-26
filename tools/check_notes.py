@@ -63,7 +63,8 @@ Rules checked per note:
     produces no other;
   * evidence_type and source_kind pair up (hardware-hardware, test-rom-test-rom or test-rom-result,
     emulator-emulator or die-derived, community-community);
-  * the id equals the path without .md with / replaced by -;
+  * the id equals the path without .md with / replaced by -, no two notes share an id,
+    and every evidence.tsv row's id is a note's id (id_problems);
   * inventory.tsv and evidence.tsv have exactly the documented header and field counts,
     and no *.tsv anywhere in the repository contains a double quote, which breaks
     GitHub's table view;
@@ -624,6 +625,21 @@ def note_files(root):
     return sorted(found)
 
 
+def id_problems(note_ids, rows):
+    """note_ids lists (path, id) per note. Return (path, problem) pairs: a note
+    whose id an earlier note already uses, and ('evidence.tsv', problem) for an
+    evidence.tsv row whose id no note has."""
+    out, seen = [], set()
+    for path, nid in note_ids:
+        if nid in seen:
+            out.append((path, "duplicate id"))
+        seen.add(nid)
+    for r in rows:
+        if r["id"] not in seen:
+            out.append(("evidence.tsv", "row for unknown note id %s" % r["id"]))
+    return out
+
+
 def run():
     for req in ("inventory.tsv", "evidence.tsv"):
         if not os.path.exists(os.path.join(ROOT, req)):
@@ -639,27 +655,29 @@ def run():
             print("%s: %s" % (rel, q))
             bad += 1
     notes = note_files(ROOT)
-    ids = set()
+    per_note, note_ids = {}, []
     for n in notes:
+        rel = os.path.relpath(n, ROOT)
         text = open(n).read()
-        errs = check_note(text, inv, rows, same_doc, os.path.relpath(n, ROOT)[:-3].replace(os.sep, "-"))
+        per_note[rel] = check_note(text, inv, rows, same_doc, rel[:-3].replace(os.sep, "-"))
         fm, _ = parse(text)
         if fm and isinstance(fm.get("id"), str):
-            if fm["id"] in ids:
-                errs.append("duplicate id")
-            ids.add(fm["id"])
-        for e in errs:
-            print("%s: %s" % (os.path.relpath(n, ROOT), e))
-        bad += bool(errs)
+            note_ids.append((rel, fm["id"]))
+    for rel, e in id_problems(note_ids, []):
+        per_note[rel].append(e)
+    for rel in sorted(per_note):
+        for e in per_note[rel]:
+            print("%s: %s" % (rel, e))
+        bad += bool(per_note[rel])
     if inventory_problem(open(os.path.join(ROOT, "INVENTORY.md")).read() if os.path.exists(os.path.join(ROOT, "INVENTORY.md")) else None, inv_rows):
         print("INVENTORY.md is out of date; run python3 tools/make_inventory_md.py")
         bad += 1
     for f in revision_cycles(inv_rows):
         print("inventory.tsv: circular 'revision of' chain through %s" % f)
         bad += 1
-    for r in rows:
-        if r["id"] not in ids:
-            print("evidence.tsv: row for unknown note id %s" % r["id"])
+    for rel, e in id_problems(note_ids, rows):
+        if rel == "evidence.tsv":
+            print("evidence.tsv: %s" % e)
             bad += 1
     print("%d notes checked, %d with problems" % (len(notes), bad))
     return 1 if bad else 0
@@ -837,6 +855,7 @@ def self_test():
         ("project with a parenthesised part named by its main name", (make(two)[0].replace("[Emu One]", "[Emu One's vectors, f.c]"), [row(u1, "Emu One (vectors)"), two[1]]), None),
         ("Emulator bullet naming the project only inside a longer word", (good.replace("- Emulator: [Emu One]", "- Emulator: [Emu Onesie]"), two), (E_PROJECT,)),
         ("Test ROM bullet whose text does not start with its project", tr([tr_src, dict(tr_src, label="Other ROM, t2", target=u2), tr_res]), (E_PROJECT,)),
+        ("Test ROM bullet naming its project, but not first", tr([tr_src, dict(tr_src, label="t2 of Test ROM", target=u2), tr_res]), (E_PROJECT,)),
         ("Test ROM result bullet naming its project after the link", (tr([tr_src, dict(tr_res, label="issue 5, run report")])[0].replace("](%s). text." % ic, "](%s). Test ROM run on a Model 2." % ic), [tr_src, dict(tr_res, label="issue 5, run report")]), None),
         ("Test ROM result bullet that never names its project", tr([tr_src, dict(tr_res, label="issue 5, run report")]), (E_PROJECT,)),
         ("Covers name on a Test ROM bullet backed by a non-test-rom row of the project", (tr([tr_src, tr_res])[0], [dict(tr_src, source_kind="test-rom-result", note="Run on a Model 2. Covers: t1."), tr_res]), (E_LABEL, E_COVERS, E_RESULT, E_TRNEED)),
@@ -969,6 +988,12 @@ def self_test():
     ] + [("first person caught: %s" % t, first_person(t) is None, False) for t in fp_pos] \
       + [("no false positive: %s" % t, first_person(t) is not None, False) for t in fp_neg]
     inv_cases += [
+        ("ids: a second note with the same id is reported", id_problems([("a.md", "x"), ("b.md", "x")], []) != [("b.md", "duplicate id")], False),
+        ("ids: distinct ids pass", bool(id_problems([("a.md", "x"), ("b.md", "y")], [{"id": "x"}, {"id": "y"}])), False),
+        ("ids: an evidence.tsv row for an unknown id is reported", id_problems([("a.md", "x")], [{"id": "x"}, {"id": "z"}]) != [("evidence.tsv", "row for unknown note id z")], False),
+        ("host: an upper-case GitHub host is GitHub", not is_github("https://GITHUB.COM/a/b/blob/%s/f.c#L1" % sha), False),
+        ("host: an upper-case raw host is GitHub", not is_github("https://Raw.GitHubUserContent.com/a/b/main/f.c"), False),
+        ("host: another site is not GitHub", is_github("https://www.plutiedev.com/x"), False),
         ("circular revision-of pair", bool(revision_cycles(cyc)), True),
         ("one-way revision-of chain", bool(revision_cycles(chain)), False),
         ("later and earlier revision wording", bool(revision_cycles(later)), False),
