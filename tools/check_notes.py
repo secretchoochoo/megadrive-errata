@@ -317,11 +317,12 @@ def strip_code(text):
     quote line whose content cannot be continued lazily (ends_own_block). A
     line after a list item or quote line that holds paragraph text joins that
     paragraph, as Markdown's lazy continuation does. With a tab in any line's
-    leading whitespace no fence is stripped, since list widths are then
-    uncertain."""
+    leading whitespace or after a list marker, block structure is uncertain:
+    no fence is stripped and code spans are matched within one line only."""
     lines = text.split("\n")
     out, i = list(lines), 0
-    if any(TAB_LAYOUT.match(line) for line in lines):
+    tabs = any(TAB_LAYOUT.match(line) for line in lines)
+    if tabs:
         i = len(lines)  # list widths are uncertain with tabs: strip no fences
     while i < len(lines):
         m = FENCE.match(lines[i])
@@ -356,7 +357,7 @@ def strip_code(text):
         if BLOCK_START.match(line) or SINGLE_LINE_BLOCK.match(line):
             flush()
         block.append(line)
-        if SINGLE_LINE_BLOCK.match(line) or ends_own_block(line):
+        if tabs or SINGLE_LINE_BLOCK.match(line) or ends_own_block(line):
             flush()
     flush()
     return "\n".join(result)
@@ -1083,6 +1084,7 @@ def self_test():
         ("code span cannot join indented code in a list item to the next paragraph", (good + "\n-      code `a\nsee [x](%s) b`\n" % u4, two), (E_FORM, E_LINKS)),
         ("nested and sibling items: a fence ends with its own item", (good + "\n- a\n    - b\n- c\n  ```\n- d [x](%s)\n" % u4, two), (E_FORM, E_LINKS)),
         ("tab in a list marker gap: no fence is stripped", (good + "\n-\tc\n  ```\n  https://example.org/y\n", two), (E_OUTSIDE, E_LINKS)),
+        ("tab after a list marker: a code span cannot run into that item", (good.replace(". text.\n", ". text `a.\n-\tEmulatr: [Emu Three](%s) b`.\n" % u4, 1), two), (E_TWOLINKS, E_LINKS)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
