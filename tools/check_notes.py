@@ -263,8 +263,9 @@ def link_tick(line):
     """True when a backtick may sit in an inline link's destination or title,
     where it does not open a code span: for each '](' the destination (<...>
     or a run with balanced parentheses) and an optional quoted or bracketed
-    title are read as in CommonMark; a backtick in either, or a link that does
-    not read cleanly while a backtick follows it, counts."""
+    title are read as in CommonMark; a backtick in either counts, and so does
+    a link that does not close on its own line (its destination or title may
+    continue on the next line, where this per-line reading cannot follow it)."""
     for m in re.finditer(r"\]\(", line):
         i, n = m.end(), len(line)
         while i < n and line[i] in " \t":
@@ -303,8 +304,7 @@ def link_tick(line):
             while i < n and line[i] in " \t":
                 i += 1
         if i >= n or line[i] != ")":
-            if "`" in line[m.end():]:
-                return True
+            return True
     return False
 
 
@@ -1080,6 +1080,7 @@ def self_test():
         ("link destination starting on the next line keeps a later link", (good.replace(". text.\n", ". text [local](\n  foo`bar) [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("escaped quote in a link title keeps a later link", (good.replace(". text.\n", ". text [local](foo \"a\\\") `b\") [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("code span holding link syntax is not stripped", (good.replace(". text.\n", ". text `see (https://example.org/x)`.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("backticks in a destination on the next line are not stripped", (good + "- Emulator: [Emu Two](%s). see [x](\nhttps://example.org/a`https://example.org/b`c).\n" % u2, two), (E_TWOLINKS, E_LINKS)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
@@ -1195,6 +1196,8 @@ def self_test():
         ("tsv quote: extra TSV without a quote passes", bool(quote_failures({"renamed-table.tsv": "a\tb\n"})), False),
         ("tsv quote: every real *.tsv is discovered", bool({"inventory.tsv", "evidence.tsv"} - {os.path.basename(x) for x in all_tsvs()}), False),
         ("tsv quote: available.tsv without one", bool(quote_problems("title\tx\nplain\ty\n")), False),
+        ("strip code: backticks in a destination on the next line are kept", strip_code("- E: [x](\nhttps://e.org/a`https://e.org/b`c).") != "- E: [x](\nhttps://e.org/a`https://e.org/b`c).", False),
+        ("strip code: a plain URL in a one-line code span is stripped", "https://e.org/b" in strip_code("- E: [x](https://e.org/a) see `https://e.org/b`."), False),
         ("inventory tsv: good header and widths", bool(tsv_problems("\t".join(INVENTORY_COLS) + "\n" + "\t".join("x" for _ in INVENTORY_COLS) + "\n", INVENTORY_COLS)), False),
         ("inventory tsv: extra column in header", bool(tsv_problems("\t".join(INVENTORY_COLS + ["extra"]) + "\n", INVENTORY_COLS)), True),
         ("inventory tsv: missing column in header", bool(tsv_problems("\t".join(INVENTORY_COLS[:-1]) + "\n", INVENTORY_COLS)), True),
