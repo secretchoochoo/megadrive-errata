@@ -1,10 +1,6 @@
 # megadrive-errata
 
-An errata and evidence index for the Sega Mega Drive / Genesis. Each note states one hardware fact in plain words, cites the official document that describes it, and records what else supports or contradicts that statement: community references, emulator source code, test ROMs or hardware measurements. The point is to show where the official documentation is right, where it is wrong, and how sure we are.
-
-## What this is
-
-An index of hardware facts from the official Sega and Motorola developer documentation for the Mega Drive / Genesis, recording where those documents are wrong, unclear or disputed. Each fact is graded by its evidence, from the manual alone up through community references, emulator source pinned to a commit, test ROMs and hardware measurements.
+An errata and evidence index for the Sega Mega Drive / Genesis. Each note states one hardware fact from the official Sega and Motorola developer documentation in plain words, cites the page that describes it, and records whether that statement is right, wrong, unclear or disputed. Each fact is graded by its evidence, from the manual alone up through community references, emulator source pinned to a commit, test ROMs and hardware measurements, so the index shows how sure we are.
 
 ## Why it matters
 
@@ -20,7 +16,7 @@ Emulator authors, recompiler and decompiler developers, homebrew and SGDK progra
 
 ## What it is not
 
-Not a hardware reference. For that, use [Plutiedev](https://www.plutiedev.com/) and the other resources credited below. This project records only where the official documents are wrong, unclear or disputed, and how sure we are.
+Not a hardware reference. For that, use [Plutiedev](https://www.plutiedev.com/) and the other resources credited below. A note covers one statement from the official documents and its evidence, not the whole subject.
 
 ## Where to start
 
