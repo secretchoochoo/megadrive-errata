@@ -212,13 +212,14 @@ def strip_code(text):
     code span that holds a URL replaced by an empty span: a URL shown as code is
     not a link, so the Evidence pairing must not count it. A fence follows
     Markdown: it opens on a line indented at most three spaces and closes on a
-    line of the same character at least as long; a fence that never closes is
+    line of the same character at least as long (a backtick opener whose info
+    string holds a backtick is not a fence); a fence that never closes is
     left as it is, so its links are still checked."""
     lines = text.split("\n")
     out, i = [], 0
     while i < len(lines):
         m = FENCE.match(lines[i])
-        if m:
+        if m and not (m.group(1)[0] == "`" and "`" in lines[i][m.end():]):
             mark = m.group(1)
             close = re.compile(r"^ {0,3}%s{%d,}\s*$" % (re.escape(mark[0]), len(mark)))
             j = next((k for k in range(i + 1, len(lines)) if close.match(lines[k])), None)
@@ -935,6 +936,7 @@ def self_test():
         ("four-space-indented backticks do not open a fence", (good + "\n    ```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
         ("unclosed fence does not hide a following link", (good + "\n```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
         ("tilde fence closed by backticks does not hide a link", (good + "\n~~~\n```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
+        ("backtick opener with a backtick in its info string is not a fence", (good + "\n```a`b\n- Emulatr: [Emu Three](%s). text.\n```\n" % u4, two), (E_LINKS,)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
