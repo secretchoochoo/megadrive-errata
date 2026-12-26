@@ -43,6 +43,30 @@ Whatever the toolchain, the build must be reproducible:
 
 A result report names the hash of the ROM that was run, so it can be matched to the source.
 
+### Installing the GNU binutils toolchain
+
+`build.sh` runs `m68k-elf-as`, `m68k-elf-ld` and `m68k-elf-objcopy`, or the tools named in the `AS`, `LD` and `OBJCOPY` environment variables. Any package that provides an m68k assembler, linker and objcopy works.
+
+- **macOS.** Install [Homebrew](https://brew.sh/), then `brew install m68k-elf-binutils` (the [formula](https://formulae.brew.sh/formula/m68k-elf-binutils)). It installs the tools under the `m68k-elf-` prefix, so `./build.sh` needs no options.
+- **Debian and Ubuntu.** `sudo apt install binutils-m68k-linux-gnu` (packages: [Debian](https://packages.debian.org/sid/binutils-m68k-linux-gnu), [Ubuntu](https://packages.ubuntu.com/search?keywords=binutils-m68k-linux-gnu&searchon=names&suite=all&section=all), in `universe`). The package uses the prefix `m68k-linux-gnu-`, which differs from the default, so name the tools:
+
+  ```
+  AS=m68k-linux-gnu-as LD=m68k-linux-gnu-ld OBJCOPY=m68k-linux-gnu-objcopy ./build.sh
+  ```
+
+  The build also needs `od`, `awk`, `dd` and `sha256sum` or `shasum`, which a standard install has.
+- **Windows.** Use [WSL](https://learn.microsoft.com/windows/wsl/install) with Debian or Ubuntu and follow the Linux steps inside it. No native Windows package has been checked.
+
+### Toolchain version and the expected hash
+
+Print the version with `m68k-elf-as --version` (or the tool named in `AS`). The example's README records the SHA-256 for GNU Binutils 2.47; distribution packages may ship a different version, and a different version may encode the same source differently.
+
+If the hash differs from the README:
+
+1. Build twice and confirm both builds give the same hash.
+2. Report the binutils version and that hash with the result. The result still counts, because a report is tied to the hash of the ROM that was run, and the hash recorded with the run is the one that identifies that ROM.
+3. A pull request can add a second known-good line, `(binutils version, SHA-256)`, to the ROM's README after two identical builds with that version.
+
 ## Layout
 
 One folder per ROM, named after the id of the note it tests:
@@ -59,6 +83,15 @@ test-roms/<note-id>/
 - The note must exist. If the behaviour has no note yet, propose the note first (see [CONTRIBUTING.md](../CONTRIBUTING.md#step-by-step)), in the same pull request or an earlier one.
 - Keep `README.md` as the only markdown file in the folder. `tools/check_notes.py` reads every other `.md` file two folders deep as a note.
 - A second ROM for the same note goes in `test-roms/<note-id>-<short-name>/`.
+- When copying the example, replace the SHA-256 and the size in the new README with the values from the new ROM's own build, and clear the results table.
+
+## Reading the result
+
+The colour is the result: green, red, yellow or blue, as the ROM's README lists. For a quick check the colour is enough.
+
+**In an emulator.** The colour shows on the emulator's screen. To read the result block in work RAM, use an emulator with a debugger that can show memory. [MAME](https://www.mamedev.org/) is one: its [debugger](https://docs.mamedev.org/debugger/index.html) has memory viewer windows and [memory commands](https://docs.mamedev.org/debugger/memory.html) such as `dump`, and it emulates a Genesis (`mame genesis -cart rom.bin -debug`). Open the 68000's memory at $FF0000 and compare with the block layout in the ROM's README; some emulators show work RAM with the bytes of each word swapped. An emulator run is evidence about that emulator only (see [Reporting results](#reporting-results)).
+
+**On a real console.** Copy the ROM to a flash cart, power on the console with the cart inserted and read the screen colour. The colour is the console result for this ROM. The example does not save the RAM block to SRAM or show it in any menu, so the block cannot be read on a console unless the ROM is extended to do so.
 
 ## Reporting results
 
@@ -94,6 +127,16 @@ After a console result is merged, the note can be raised to `test-rom` with two 
 ## AI-assisted contributions
 
 Notes and test ROMs may be drafted with AI tools, as the notes in this repository are. The rules do not change: every claim needs a cited source, every ROM needs a reproducible build, and every result needs a run that someone actually did and reported. A result is never written from what a model predicts a console would do. Tools that read this repository should use its machine-readable files rather than the prose: the note frontmatter (`id`, `evidence`, `agreement`), `evidence.tsv` (one row per evidence item, with its `source_kind` and pinned `target`) and `inventory.tsv` (the cited documents). `tools/check_notes.py` documents and checks the rules those files follow.
+
+## Submitting
+
+1. Fork the repository and create a branch for the new ROM.
+2. Copy the example folder to `test-roms/<note-id>/`, change the source, README and results table, and replace the SHA-256 and size (see [Layout](#layout)).
+3. Commit with `git commit -s`, which adds the sign-off required by the [Developer Certificate of Origin](../CONTRIBUTING.md#licensing-of-contributions).
+4. Install the checker's one dependency (`pip install pyyaml`, or the distribution's PyYAML package), then run `python3 tools/check_notes.py` from the repository root.
+5. Open a pull request using the template in `.github/PULL_REQUEST_TEMPLATE.md`.
+
+[CONTRIBUTING.md](../CONTRIBUTING.md) has the detail on licensing, notes and evidence.
 
 ## Checklist for a new ROM
 
