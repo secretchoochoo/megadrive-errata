@@ -2,6 +2,8 @@
 
 Note: [YM2612 ports and status read](../../sound/ym2612-ports-and-busy-flag.md) (`sound-ym2612-ports-and-busy-flag`).
 
+Licence: MIT, as for all test ROMs (see the [README licence table](../../README.md#licence)).
+
 ## Question
 
 Does a read of FM chip address 1, 2 or 3 ($A04001 to $A04003 from the 68000, $4001 to $4003 from the Z80) return the live status byte, as the manual says a read of any of the four addresses does?
@@ -73,7 +75,11 @@ The script writes `build/rom.bin` (8 KiB, header checksum filled in) and prints 
 4d6f721080323e4b6138e53da69f9f4bbc2c1be60007a2d3a31f480ac822f5da  build/rom.bin
 ```
 
-Another binutils version may encode the same source differently; report the version with your result. `build/` is not committed.
+Known-good builds (the binutils version and the full SHA-256 that two identical builds gave with it):
+
+- GNU Binutils 2.47 (`m68k-elf-as --version`: 2.47.20260726, Homebrew `m68k-elf-binutils`): `4d6f721080323e4b6138e53da69f9f4bbc2c1be60007a2d3a31f480ac822f5da`
+
+Another binutils version may encode the same source differently. If your hash matches no known-good line, follow [the guide's steps](../README.md#toolchain-version-and-the-expected-hash): build twice, and add a known-good line for your version in the pull request that adds your result. A results row's ROM SHA-256 must match a known-good line. Installing the toolchain is covered in [the guide](../README.md#installing-the-gnu-binutils-toolchain). `build/` is not committed.
 
 ## Run it on hardware
 
