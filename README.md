@@ -38,7 +38,7 @@ A note is a markdown file with five frontmatter fields, then:
 
 1. the fact, in one paragraph;
 2. `## Sources`: one bullet per official document, with its pages (the manual citation is always kept, and every file named there is listed in `inventory.tsv`);
-3. `## Evidence`, present when there is evidence beyond the manuals: one bullet per item, each with a pinned link (an emulator file and lines at a commit, a Plutiedev page and anchor, or a test ROM);
+3. `## Evidence`, present when there is evidence beyond the manuals: one bullet per item, each with a pinned link (an emulator file and lines at a commit, a Plutiedev page and anchor, or a test ROM). Each bullet reads `- <Label>: [<text>](<link>)`, where the label is `Emulator`, `Community`, `Test ROM`, `Test ROM result` or `Hardware` (a qualifier in parentheses may follow, as in `Emulator (dissenting)`) and matches the `source_kind` of the bullet's `evidence.tsv` row. The bullet names that row's `project` (any case; a trailing part in parentheses, as in `testpico (notaz)`, may be left out): in the link text, or anywhere in a `Test ROM result` bullet, and a `Test ROM` bullet's text starts with `<project>, `;
 4. `## Notes`: caveats, differences between documents, open questions.
 
 ```
