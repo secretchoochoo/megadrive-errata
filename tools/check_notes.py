@@ -205,10 +205,13 @@ URL_IN_TEXT = re.compile(r"(?:https?:)?//[\w-]+(?:\.[\w-]+)+[^\s)<>\]`'\"]*", re
 
 
 def strip_spans(line):
-    """(line with every inline code span that holds a URL emptied, whether a
-    backtick run in the line has no closer). A span opens on a run of
-    backticks not escaped by a backslash and closes on the next run of exactly
-    the same length (CommonMark)."""
+    """(line with every inline code span that holds a URL and no link syntax
+    emptied, whether a backtick run in the line has no closer). A span opens on
+    a run of backticks not escaped by a backslash and closes on the next run of
+    exactly the same length (CommonMark). A span whose text holds a bracket,
+    parenthesis, angle bracket or quote is kept: if the pairing were ever
+    wrong (a backtick inside a link's destination or title), the text between
+    the backticks would hold that link's syntax, so it is never blanked."""
     out, i, n, unmatched = [], 0, len(line), False
     while i < n:
         c = line[i]
@@ -237,7 +240,9 @@ def strip_spans(line):
                 i = j
             else:
                 span = line[i:close]
-                out.append("``" if URL_IN_TEXT.search(span) else span)
+                inner = span[j - i:len(span) - (j - i)]
+                plain = URL_IN_TEXT.search(inner) and not LINK_SYNTAX.search(inner)
+                out.append("``" if plain else span)
                 i = close
         else:
             out.append(c)
@@ -245,6 +250,7 @@ def strip_spans(line):
     return "".join(out), unmatched
 
 
+LINK_SYNTAX = re.compile(r"[\[\]()<>\"']")
 FENCE_LIKE = re.compile(r"^\s*(`{3,}|~{3,})")
 FENCE = re.compile(r"^(`{3,}|~{3,})")
 # A line that may hold HTML or an autolink: inside an HTML block neither fences
@@ -1071,6 +1077,9 @@ def self_test():
         ("fence line inside an HTML block does not hide a later link", (good + "\n<div>\n```\n</div>\n\n- Community: [Extra](https://example.org/extra)\n```\n```\n", two), (E_LINKS,)),
         ("backtick in a link destination does not open a code span", (good.replace(". text.\n", ". text [local](foo`bar) [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("non-breaking space after a fence is not a closer", (good + "\n~~~\ncode\n~~~\u00a0\n~~~\n- Community: [Extra](https://example.org/extra).\n", two), (E_LINKS,)),
+        ("link destination starting on the next line keeps a later link", (good.replace(". text.\n", ". text [local](\n  foo`bar) [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("escaped quote in a link title keeps a later link", (good.replace(". text.\n", ". text [local](foo \"a\\\") `b\") [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("code span holding link syntax is not stripped", (good.replace(". text.\n", ". text `see (https://example.org/x)`.\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
