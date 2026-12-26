@@ -5,7 +5,8 @@
 Usage: python3 tools/check_notes.py [--self-test]
 
 Rules checked per note:
-  * frontmatter parses as YAML (PyYAML) and has exactly id, title, area, evidence, agreement, with allowed values;
+  * frontmatter parses as YAML (PyYAML) and has exactly id, title, area, evidence, agreement, with allowed values,
+    and no key appears twice (PyYAML alone would keep only the last value);
   * agreement manual-wrong needs evidence at emulator or higher;
   * evidence above manuals-agree needs an Evidence section, at least one row in
     evidence.tsv for the note, and a row of a type that supports the level;
@@ -201,19 +202,41 @@ def unpinned_github(url):
     return "GitHub link is not pinned (blob/<40-hex commit>/path#Ln or an issue comment): %s" % url
 
 
+class FrontmatterLoader(yaml.SafeLoader):
+    """SafeLoader that records repeated mapping keys instead of keeping only the
+    last value, so a note cannot hide a second evidence or agreement value."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                if key in seen:
+                    self.repeated_keys.append(key)
+                seen.add(key)
+            except TypeError:
+                pass
+        return super().construct_mapping(node, deep=deep)
+
+
 def parse(text):
     m = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S)
     if not m:
         return None, text
+    loader = FrontmatterLoader(m.group(1))
+    loader.repeated_keys = []
     try:
-        data = yaml.safe_load(m.group(1))
+        data = loader.get_single_data()
     except yaml.YAMLError as e:
         return {"__yaml_error": str(e).replace("\n", " ")}, m.group(2)
+    finally:
+        loader.dispose()
     if not isinstance(data, dict):
         return {"__yaml_error": "frontmatter is not a mapping"}, m.group(2)
     fm = dict(data)
     order = list(data)
     fm["__order"] = order
+    fm["__repeated"] = loader.repeated_keys
     return fm, m.group(2)
 
 
@@ -333,6 +356,8 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
             errs.append("frontmatter value %s is not a string" % k)
     for h in sorted({h for h in re.findall(r"^## (.+?)\s*$", body, re.M) if len(re.findall(r"^## %s\s*$" % re.escape(h), body, re.M)) > 1}):
         errs.append("section '## %s' appears more than once" % h)
+    for k in fm["__repeated"]:
+        errs.append("key %r appears more than once in the frontmatter" % (k,))
     if fm["__order"] != KEYS:
         errs.append("frontmatter keys must be exactly %s, got %s" % (KEYS, fm["__order"]))
     ev, ag = fm.get("evidence"), fm.get("agreement")
@@ -658,6 +683,7 @@ def self_test():
     E_FP = "first-person wording"
     E_DUPSEC = "appears more than once"
     E_CONSOLE = "names the console it ran on"
+    E_DUPKEY = "appears more than once in the frontmatter"
 
     # (name, (text, rows), expected): expected None means the note must pass; otherwise a
     # tuple of error substrings: every one must be reported and every error must match one,
@@ -689,6 +715,8 @@ def self_test():
         ("die-derived label on another project", make([row(u1, "Emu One", "die-derived"), row(u2, "Emu Two")]), (E_DIE,)),
         ("Nuked-MD labelled as plain emulator", make([row(u3, "Nuked-MD"), row(u1, "Emu One")]), (E_NUKED,)),
         ("status key present", (good.replace("agreement: manual-wrong", "agreement: manual-wrong\nstatus: verified"), two), (E_KEYS,)),
+        ("duplicate evidence key in frontmatter", (good.replace("evidence: emulator", "evidence: manual\nevidence: emulator"), two), (E_DUPKEY,)),
+        ("duplicate agreement key in frontmatter", (good.replace("agreement: manual-wrong", "agreement: open\nagreement: manual-wrong"), two), (E_DUPKEY,)),
         ("non-string frontmatter value", (good.replace("title: T", "title: 12"), two), (E_NOTSTR,)),
         ("bad evidence value", (good.replace("evidence: emulator", "evidence: banana"), two), (E_BADEV,)),
         ("bad agreement value", (good.replace("manual-wrong", "wrong"), two), (E_BADAG,)),
