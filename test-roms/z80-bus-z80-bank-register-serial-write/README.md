@@ -65,11 +65,21 @@ The script writes `build/rom.bin` (1,081,344 bytes, header checksum filled in) a
 
 Another binutils version may encode the same source differently; report the version with your result. `build/` is not committed.
 
+## Run it on hardware
+
+Build the ROM (or take a build whose SHA-256 matches the one above), write it to a flash cart and power the console on. Look for the screen colour and, if the cart or a debugger can show work RAM, the result code at $FF0004 and the four bytes at $FF0008. Green (code 1, "BK" $0008) would match the manual diagrams; red (code 2, "BK" $0020) would match the emulators. The cart must map the whole 1,081,344-byte ROM without mirroring it at 1 MiB. Blue means the test did not finish; magenta means a 68000 exception.
+
+To report a run, add a row to the results table below by pull request, or open an issue with the [Add or upgrade evidence](https://github.com/secretchoochoo/megadrive-errata/issues/new?template=evidence-upgrade.yml) form. Give the console model and revision, region, cart and firmware, the first eight digits of the ROM's SHA-256, the colour and code, and the recorded values, as the [guide](../README.md#reporting-results) lists.
+
 ## Results
 
-Add a row for each run, with a pull request. A run in an emulator shows only whether that emulator matches one of the answers; it does not change the note's grade. Only a run on a real console can raise the note to `test-rom`. See the [guide](../README.md#reporting-results).
+In BlastEm 1.0.0 and MAME 0.289 this ROM gives red, code 2: the Z80 read bank 32, so the first write set A15. Both emulators agree. Not yet confirmed on hardware.
+
+The rows below are emulator runs. An emulator row shows only what that emulator does; it is not evidence about a console and does not change the note's grade. Only a run on a real console can raise the note to `test-rom`. Add a row for each run, with a pull request.
 
 | Console model and revision | Region | Cart | Emulator and version | ROM SHA-256 (first 8) | Result | Bytes read ($08-$0B) | Date | Reported by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | BlastEm 1.0.0, default model (md1va3) | 51c0c693 | Red, code 2 | 42 4B 00 20 ("BK" $0020) | 2026-12-26 | secretchoochoo |
+| | | | MAME 0.289, `genesis` | 51c0c693 | Red, code 2 | 42 4B 00 20 ("BK" $0020) | 2026-12-26 | secretchoochoo |
 
-No results yet.
+No console results yet.
