@@ -4,6 +4,8 @@ Many notes stop at `manual`, `community` or `emulator` evidence because no small
 
 The example ROM in [`cpu-68000-move-byte-to-an-illegal/`](cpu-68000-move-byte-to-an-illegal/) follows every rule below and doubles as the template: copy the folder and change it.
 
+There are two worked examples: that ROM, for a 68000 question, and [`vdp-vsram-entry-width/`](vdp-vsram-entry-width/), for a VDP question, which the [walkthrough](#worked-example-a-vdp-register-question) below takes step by step.
+
 ## What makes a good test ROM
 
 - **One behaviour per ROM.** It answers one question from one note. If it needs "and also", it is two ROMs.
@@ -84,6 +86,24 @@ test-roms/<note-id>/
 - Keep `README.md` as the only markdown file in the folder. `tools/check_notes.py` reads every other `.md` file two folders deep as a note.
 - A second ROM for the same note goes in `test-roms/<note-id>-<short-name>/`.
 - When copying the example, replace the SHA-256 and the size in the new README with the values from the new ROM's own build, and clear the results table.
+
+## Worked example: a VDP register question
+
+The ROM in [`vdp-vsram-entry-width/`](vdp-vsram-entry-width/) tests the note [VSRAM entries are 11 bits wide](../vdp/vsram-entry-width.md). This section shows how its design follows from the note, as a model for questions that are not about the 68000.
+
+**The disputed point.** The Technical Overview contradicts itself: its terminology list gives each of the 40 VSRAM entries 10 bits, while its VSRAM access and vertical scroll pages show 11. Both emulators the note cites read back 11. The question the ROM asks is therefore narrow: how many bits of an entry come back unchanged from a data port read.
+
+**The list of answers.** Every source gets its own result, decided before any code was written: 11 bits (the Overview's later pages and both emulators), 10 bits (the terminology list), and 16 bits, which no source gives but which a stored-everything VDP would show and which must not be mistaken for either. Anything else, including entries that disagree with each other, is a fourth answer, and the usual two remain: an exception, and "did not finish". The manual has no single answer here, so green goes to the answer of the pages the note relies on, and the README names the source behind every colour.
+
+**Why more than one pattern.** Writing $FFFF to every entry, as the note suggests, shows which bits can hold a 1 but not which can hold a 0, and a bit stuck at 1 would pass. The ROM also writes $AAAA and $5555, which give every bit both values. It counts a bit as stored only when it reads back what was written in all three passes, so a stuck bit removes itself rather than inflating the answer.
+
+**Bits that are not stored.** A data port read always returns 16 bits, and the note says both emulators fill the bits above the stored ones from the VDP's write FIFO. Comparing raw words with $07FF would then depend on whatever was last written to the FIFO. Before each read pass the ROM writes the pattern's complement to VRAM enough times to fill the FIFO, so a FIFO-filled bit always reads opposite to the pattern and falls out of the count. A bit filled from anywhere else that does not follow the pattern falls out too, because the $AAAA and $5555 passes disagree with any fixed value. The answer is a mask of stored bits, $07FF, $03FF or $FFFF, rather than a raw value whose top bits are noise.
+
+**Keeping the screen readable.** VSRAM holds the vertical scroll values, so writing it moves the planes. With every palette entry set to the result colour, a moved plane looks the same as a still one, and the screen stays one colour throughout.
+
+**Colours and codes.** Code 1 green is 11 bits, code 2 red is 10, code 3 yellow is 16, code 4 cyan is anything else, code 5 magenta is an exception, and code 0 blue is set first and stays if the test stops. Every answer a source gives has a colour of its own, so the screen alone tells a reader which source the console agrees with.
+
+**The RAM block.** After 'ERRT' and the code, the block holds the common mask, the first entry whose mask differs (or $FFFF), the number of entries tested, the raw reads of the first and last entries in each pass, and all 40 masks. The raw reads let a reader check the classification by hand: with the emulators' FIFO fill, the three passes read $07FF, $52AA and $AD55. The per-entry masks show where a cyan result came from.
 
 ## Reading the result
 
