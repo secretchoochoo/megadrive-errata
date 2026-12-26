@@ -40,7 +40,7 @@ Recorded results used below:
 
 ## Test ROMs in this repository
 
-The ROMs in [`test-roms/`](test-roms/) were written for this repository. Each has only emulator results so far, which do not change a note's grade (a result on a real console is needed for that).
+The ROMs in [`test-roms/`](test-roms/) were written for this repository. None has a hardware result yet; the ones with recorded results have emulator results only, which do not change a note's grade (a result on a real console is needed for that).
 
 | Test ROM | Note | Emulator results | Hardware result |
 | --- | --- | --- | --- |
