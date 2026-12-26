@@ -204,6 +204,46 @@ def is_readme(url):
 URL_IN_TEXT = re.compile(r"(?:https?:)?//[\w-]+(?:\.[\w-]+)+[^\s)<>\]`'\"]*", re.I)
 
 
+def strip_spans(line):
+    """line with every inline code span that holds a URL emptied. A span opens
+    on a run of backticks not escaped by a backslash and closes on the next run
+    of exactly the same length (CommonMark); a run with no such closer is
+    literal text. A span that crosses a line end is left as it is."""
+    out, i, n = [], 0, len(line)
+    while i < n:
+        c = line[i]
+        if c == "\\" and i + 1 < n:
+            out.append(line[i:i + 2])
+            i += 2
+        elif c == "`":
+            j = i
+            while j < n and line[j] == "`":
+                j += 1
+            k, close = j, None
+            while k < n:
+                if line[k] == "`":
+                    m = k
+                    while m < n and line[m] == "`":
+                        m += 1
+                    if m - k == j - i:
+                        close = m
+                        break
+                    k = m
+                else:
+                    k += 1
+            if close is None:
+                out.append(line[i:j])
+                i = j
+            else:
+                span = line[i:close]
+                out.append("``" if URL_IN_TEXT.search(span) else span)
+                i = close
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
+
+
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 
 
@@ -213,8 +253,10 @@ def strip_code(text):
     not a link, so the Evidence pairing must not count it. A fence follows
     Markdown: it opens on a line indented at most three spaces and closes on a
     line of the same character at least as long (a backtick opener whose info
-    string holds a backtick is not a fence); a fence that never closes is
-    left as it is, so its links are still checked."""
+    string holds a backtick is not a fence). An unclosed fence opened at the
+    left margin runs to the end of the text, as in Markdown; an unclosed fence
+    opened with indentation may belong to a list item, so it is left as it is
+    and its links are still checked."""
     lines = text.split("\n")
     out, i = [], 0
     while i < len(lines):
@@ -227,7 +269,10 @@ def strip_code(text):
                 out.extend([""] * (j - i + 1))
                 i = j + 1
                 continue
-        out.append(re.sub(r"`[^`\n]*`", lambda m: "``" if URL_IN_TEXT.search(m.group(0)) else m.group(0), lines[i]))
+            if lines[i][0] in "`~":
+                out.extend([""] * (len(lines) - i))
+                break
+        out.append(strip_spans(lines[i]))
         i += 1
     return "\n".join(out)
 
@@ -934,9 +979,13 @@ def self_test():
         ("URL in a code span inside an Evidence bullet", (good.replace(". text.\n", ". text, as `https://example.org/x` shows.\n", 1), two), None),
         ("URL in a fenced block after the Evidence bullets", (good + "\n```\nsee https://example.org/y\n```\n", two), None),
         ("four-space-indented backticks do not open a fence", (good + "\n    ```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
-        ("unclosed fence does not hide a following link", (good + "\n```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
-        ("tilde fence closed by backticks does not hide a link", (good + "\n~~~\n```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
+        ("indented unclosed fence does not hide a following link", (good + "\n  ```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
+        ("URL in an unclosed fence at the left margin", (good + "\n```\nsee https://example.org/y\n", two), None),
+        ("tilde fence closed by backticks does not hide a link", (good + "\n~~~\n```\nsee https://example.org/y\n~~~\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
         ("backtick opener with a backtick in its info string is not a fence", (good + "\n```a`b\n- Emulatr: [Emu Three](%s). text.\n```\n" % u4, two), (E_LINKS,)),
+        ("link between two double-backtick spans holding single backticks", (good.replace(". text.\n", ". text ``foo`bar`` [extra](https://example.org/extra) ``baz`qux``.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("escaped backtick does not open a code span", (good.replace(". text.\n", ". text \\`a [extra](https://example.org/extra) `.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("URL in a double-backtick code span", (good.replace(". text.\n", ". text, as ``https://example.org/x`` shows.\n", 1), two), None),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
