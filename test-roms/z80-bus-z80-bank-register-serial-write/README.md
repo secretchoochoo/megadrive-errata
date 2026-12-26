@@ -2,6 +2,8 @@
 
 Note: [Z80 bank register selects a 32 KB window of 68000 memory](../../z80-bus/z80-bank-register-serial-write.md) (`z80-bus-z80-bank-register-serial-write`).
 
+Licence: MIT, as for all test ROMs (see the [README licence table](../../README.md#licence)).
+
 ## Question
 
 The Z80 sets its 32 KB window onto 68000 memory with nine one-bit writes to $6000. Does the first write set A23, as the manual diagrams show, or A15?
@@ -63,7 +65,11 @@ The script writes `build/rom.bin` (1,081,344 bytes, header checksum filled in) a
 51c0c693e13ff9b0f8a05f9f29035db509b6cf55ccd38e99167c3e0dc9c3fca9  build/rom.bin
 ```
 
-Another binutils version may encode the same source differently; report the version with your result. `build/` is not committed.
+Known-good builds (the binutils version and the full SHA-256 that two identical builds gave with it):
+
+- GNU Binutils 2.47 (`m68k-elf-as --version`: 2.47.20260726, Homebrew `m68k-elf-binutils`): `51c0c693e13ff9b0f8a05f9f29035db509b6cf55ccd38e99167c3e0dc9c3fca9`
+
+Another binutils version may encode the same source differently. If your hash matches no known-good line, follow [the guide's steps](../README.md#toolchain-version-and-the-expected-hash): build twice, and add a known-good line for your version in the pull request that adds your result. A results row's ROM SHA-256 must match a known-good line. Installing the toolchain is covered in [the guide](../README.md#installing-the-gnu-binutils-toolchain). `build/` is not committed.
 
 ## Run it on hardware
 

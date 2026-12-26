@@ -270,7 +270,7 @@ z80_end:
 | the window or sprites draw from VRAM, CRAM or VSRAM, every pixel shows
 | that colour.
 vdp_regs:
-        .byte   0x04    | 0: H interrupt off, H/V counter running
+        .byte   0x04    | 0: H interrupt off, HV counter read not latched (M3 = 0)
         .byte   0x44    | 1: display on, V interrupt off, DMA off, V28, mode 5
         .byte   0x30    | 2: plane A name table $C000
         .byte   0x3C    | 3: window name table $F000
