@@ -255,6 +255,33 @@ BLOCK_START = re.compile(r"^ {0,3}([-*+] |[-*+]$|\d{1,9}[.)]( |$)|#|>|\|)")
 SINGLE_LINE_BLOCK = re.compile(r"^ {0,3}(#|\||[-=*_ ]+$)")
 
 
+QUOTE = re.compile(r"^ {0,3}> ?")
+TAB_LAYOUT = re.compile(r"^[ ]*\t|^ *([-*+]|\d{1,9}[.)]) *\t")
+
+
+def ends_own_block(line):
+    """True when a list item or block quote line holds content that no
+    following line can continue lazily: nothing, a heading, rule, table row,
+    fence or indented code. Text after it starts a new paragraph."""
+    rest = line
+    while True:
+        m = LIST_ITEM.match(rest)
+        if m:
+            if len(m.group(3)) > 4:
+                return True
+            rest = rest[m.end():]
+            continue
+        q = QUOTE.match(rest)
+        if q:
+            rest = rest[q.end():]
+            continue
+        break
+    if rest == line:
+        return False
+    return (not rest.strip() or rest.startswith("    ") or bool(SINGLE_LINE_BLOCK.match(rest))
+            or bool(FENCE.match(rest)))
+
+
 def indent(line):
     return len(line) - len(line.lstrip(" "))
 
@@ -286,9 +313,16 @@ def strip_code(text):
 
     Code spans are matched within one block: lines are grouped into
     paragraphs split at blank lines, list item starts, headings, block
-    quotes, table rows and rule or underline lines."""
+    quotes, table rows and rule or underline lines, and after a list item or
+    quote line whose content cannot be continued lazily (ends_own_block). A
+    line after a list item or quote line that holds paragraph text joins that
+    paragraph, as Markdown's lazy continuation does. With a tab in any line's
+    leading whitespace no fence is stripped, since list widths are then
+    uncertain."""
     lines = text.split("\n")
     out, i = list(lines), 0
+    if any(TAB_LAYOUT.match(line) for line in lines):
+        i = len(lines)  # list widths are uncertain with tabs: strip no fences
     while i < len(lines):
         m = FENCE.match(lines[i])
         if m and not (m.group(1)[0] == "`" and "`" in lines[i][m.end():]):
@@ -322,7 +356,7 @@ def strip_code(text):
         if BLOCK_START.match(line) or SINGLE_LINE_BLOCK.match(line):
             flush()
         block.append(line)
-        if SINGLE_LINE_BLOCK.match(line):
+        if SINGLE_LINE_BLOCK.match(line) or ends_own_block(line):
             flush()
     flush()
     return "\n".join(result)
@@ -1044,6 +1078,11 @@ def self_test():
         ("fence in a list item ends with the item", (good + "  ```\n- Emulatr: [Emu Three](%s). text.\n```\n" % u4, two), (E_LINKS,)),
         ("fence in a list item is not closed from the next item", (good + "  ```\n- Emulatr: [Emu Three](%s). text.\n  ```\n" % u4, two), (E_LINKS,)),
         ("fence closed inside its list item hides its URL", (good + "  ```\n  https://example.org/y\n  ```\n", two), None),
+        ("code span continues lazily after a bullet line", (good + "- Emulator: [Emu Two](%s). see `a\nhttps://example.org/x b`.\n" % u2, [row(u1, "Emu One"), row(u2, "Emu Two"), row(u2, "Emu Two")]), None),
+        ("code span cannot join a heading in a list item to the next paragraph", (good + "\n- # head `a\nsee [x](%s) b`\n" % u4, two), (E_FORM, E_LINKS)),
+        ("code span cannot join indented code in a list item to the next paragraph", (good + "\n-      code `a\nsee [x](%s) b`\n" % u4, two), (E_FORM, E_LINKS)),
+        ("nested and sibling items: a fence ends with its own item", (good + "\n- a\n    - b\n- c\n  ```\n- d [x](%s)\n" % u4, two), (E_FORM, E_LINKS)),
+        ("tab in a list marker gap: no fence is stripped", (good + "\n-\tc\n  ```\n  https://example.org/y\n", two), (E_OUTSIDE, E_LINKS)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
