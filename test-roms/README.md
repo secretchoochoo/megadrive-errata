@@ -47,7 +47,7 @@ A result report names the hash of the ROM that was run, so it can be matched to 
 
 `build.sh` runs `m68k-elf-as`, `m68k-elf-ld` and `m68k-elf-objcopy`, or the tools named in the `AS`, `LD` and `OBJCOPY` environment variables. Any package that provides an m68k assembler, linker and objcopy works.
 
-- **macOS.** Install [Homebrew](https://brew.sh/), then `brew install m68k-elf-binutils` (the [formula](https://formulae.brew.sh/formula/m68k-elf-binutils)). It installs the tools under the `m68k-elf-` prefix, so `./build.sh` needs no options.
+- **macOS.** Install [Homebrew](https://brew.sh/), then `brew install m68k-elf-binutils` (the [formula](https://formulae.brew.sh/formula/m68k-elf-binutils)). It installs the tools under the `m68k-elf-` prefix, so `./build.sh` needs no options once Homebrew's `bin` directory is on `PATH` (check with `command -v m68k-elf-as`).
 - **Debian and Ubuntu.** `sudo apt install binutils-m68k-linux-gnu` (packages: [Debian](https://packages.debian.org/sid/binutils-m68k-linux-gnu), [Ubuntu](https://packages.ubuntu.com/search?keywords=binutils-m68k-linux-gnu&searchon=names&suite=all&section=all), in `universe`). The package uses the prefix `m68k-linux-gnu-`, which differs from the default, so name the tools:
 
   ```
@@ -64,8 +64,8 @@ Print the version with `m68k-elf-as --version` (or the tool named in `AS`). The 
 If the hash differs from the README:
 
 1. Build twice and confirm both builds give the same hash.
-2. Report the binutils version and that hash with the result. The result still counts, because a report is tied to the hash of the ROM that was run, and the hash recorded with the run is the one that identifies that ROM.
-3. A pull request can add a second known-good line, `(binutils version, SHA-256)`, to the ROM's README after two identical builds with that version.
+2. In the pull request that adds the result, also add a known-good line to the ROM's README under its build hash: the binutils version and the full SHA-256 from those two builds.
+3. The results row's first eight hex digits must match one known-good line, so every result can be traced to a full hash and the toolchain version that produces it. A result whose hash matches no known-good line is not accepted.
 
 ## Layout
 
