@@ -401,6 +401,9 @@ def evidence_bullet_problems(esec, mine):
     for line in esec.split("\n"):
         if not line.startswith("- ") or not body_urls(line):
             continue
+        if len(body_urls(line)) > 1:
+            errs.append("Evidence bullet holds more than one link; give each evidence item its own bullet: %s" % line[:60])
+            continue
         m = EVIDENCE_BULLET.match(line)
         if not m:
             errs.append("Evidence bullet with a link must have the form '- <Label>: [<text>](<link>)': %s" % line[:60])
@@ -515,7 +518,7 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
             if not names:
                 errs.append("test-rom-result row for %s needs a note ending in 'Covers: <test names>'" % r["target"])
             for n in names:
-                backed = any(b_type == "Test ROM" and rom_test_name(r.get("project") or "", b_label) == n
+                backed = any(re.sub(r"\s*\([^)]*\)$", "", b_type).strip() == "Test ROM" and rom_test_name(r.get("project") or "", b_label) == n
                              and kind_of.get(b_url) == "test-rom"
                              and project_of.get(b_url) == r.get("project")
                              for b_type, b_label, b_url in bullets_ev)
@@ -792,6 +795,7 @@ def self_test():
     E_CONSOLE = "names the console it ran on"
     E_DUPKEY = "appears more than once in the frontmatter"
     E_MERGE = "uses a YAML merge key"
+    E_TWOLINKS = "holds more than one link"
     E_LABEL = "is paired with an evidence.tsv row of source_kind"
     E_LABELNAME = "is not one of"
     E_PROJECT = "does not name its row's project"
@@ -878,6 +882,8 @@ def self_test():
         ("Test ROM bullet whose text does not start with its project", tr([tr_src, dict(tr_src, label="Other ROM, t2", target=u2), tr_res]), (E_PROJECT,)),
         ("Test ROM bullet naming its project, but not first", tr([tr_src, dict(tr_src, label="t2 of Test ROM", target=u2), tr_res]), (E_PROJECT,)),
         ("Test ROM result bullet naming its project after the link", (tr([tr_src, dict(tr_res, label="issue 5, run report")])[0].replace("](%s). text." % ic, "](%s). Test ROM run on a Model 2." % ic), [tr_src, dict(tr_res, label="issue 5, run report")]), None),
+        ("two evidence links in one bullet", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, ") and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
+        ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
         ("Test ROM result bullet that never names its project", tr([tr_src, dict(tr_res, label="issue 5, run report")]), (E_PROJECT,)),
