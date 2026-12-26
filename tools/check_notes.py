@@ -204,27 +204,26 @@ def is_readme(url):
 URL_IN_TEXT = re.compile(r"(?:https?:)?//[\w-]+(?:\.[\w-]+)+[^\s)<>\]`'\"]*", re.I)
 
 
-def strip_spans(text):
-    """text with every inline code span that holds a URL emptied. A span opens
-    on a run of backticks not escaped by a backslash and closes on the next run
-    of exactly the same length (CommonMark); a run with no such closer is
-    literal text. text may hold line ends (one paragraph); a span that crosses
-    them is replaced line for line, so the line count is kept."""
-    out, i, n = [], 0, len(text)
+def strip_spans(line):
+    """(line with every inline code span that holds a URL emptied, whether a
+    backtick run in the line has no closer). A span opens on a run of
+    backticks not escaped by a backslash and closes on the next run of exactly
+    the same length (CommonMark)."""
+    out, i, n, unmatched = [], 0, len(line), False
     while i < n:
-        c = text[i]
+        c = line[i]
         if c == "\\" and i + 1 < n:
-            out.append(text[i:i + 2])
+            out.append(line[i:i + 2])
             i += 2
         elif c == "`":
             j = i
-            while j < n and text[j] == "`":
+            while j < n and line[j] == "`":
                 j += 1
             k, close = j, None
             while k < n:
-                if text[k] == "`":
+                if line[k] == "`":
                     m = k
-                    while m < n and text[m] == "`":
+                    while m < n and line[m] == "`":
                         m += 1
                     if m - k == j - i:
                         close = m
@@ -233,134 +232,61 @@ def strip_spans(text):
                 else:
                     k += 1
             if close is None:
-                out.append(text[i:j])
+                unmatched = True
+                out.append(line[i:j])
                 i = j
             else:
-                span = text[i:close]
-                if URL_IN_TEXT.search(span):
-                    delim = text[i:j]
-                    span = delim + "\n".join(["x"] * (span.count("\n") + 1)) + delim
-                out.append(span)
+                span = line[i:close]
+                out.append("``" if URL_IN_TEXT.search(span) else span)
                 i = close
         else:
             out.append(c)
             i += 1
-    return "".join(out)
+    return "".join(out), unmatched
 
 
-FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
-LIST_ITEM = re.compile(r"^( *)([-*+]|\d{1,9}[.)])( +|$)")
-# Lines that start a block of their own (a code span cannot run into them).
-BLOCK_START = re.compile(r"^ {0,3}([-*+] |[-*+]$|\d{1,9}[.)]( |$)|#|>|\|)")
-SINGLE_LINE_BLOCK = re.compile(r"^ {0,3}(#|\||[-=*_ ]+$)")
-
-
-QUOTE = re.compile(r"^ {0,3}> ?")
-TAB_LAYOUT = re.compile(r"^[ ]*\t|^ *([-*+]|\d{1,9}[.)]) *\t")
-
-
-def ends_own_block(line):
-    """True when a list item or block quote line holds content that no
-    following line can continue lazily: nothing, a heading, rule, table row,
-    fence or indented code. Text after it starts a new paragraph."""
-    rest = line
-    while True:
-        m = LIST_ITEM.match(rest)
-        if m:
-            if len(m.group(3)) > 4:
-                return True
-            rest = rest[m.end():]
-            continue
-        q = QUOTE.match(rest)
-        if q:
-            rest = rest[q.end():]
-            continue
-        break
-    if rest == line:
-        return False
-    return (not rest.strip() or rest.startswith("    ") or bool(SINGLE_LINE_BLOCK.match(rest))
-            or bool(FENCE.match(rest)))
-
-
-def indent(line):
-    return len(line) - len(line.lstrip(" "))
-
-
-def item_width(line):
-    """Content indentation of the list item that line opens, or None."""
-    m = LIST_ITEM.match(line)
-    if not m:
-        return None
-    lead, marker, gap = m.groups()
-    return len(lead) + len(marker) + (1 if not gap or len(gap) > 4 else len(gap))
+FENCE_LIKE = re.compile(r"^\s*(`{3,}|~{3,})")
+FENCE = re.compile(r"^(`{3,}|~{3,})")
+# Lines whose backticks Markdown may not read as code spans: HTML blocks,
+# HTML or autolinks holding a backtick, link reference definitions.
+NOT_SPAN_SAFE = re.compile(r"^ {0,3}<|<[^>]*`|^ {0,3}\[[^\]]+\]:.*`")
 
 
 def strip_code(text):
-    """text with fenced code blocks blanked and every inline code span that
-    holds a URL emptied, keeping the line count: a URL shown as code is not a
-    link, so the Evidence pairing must not count it.
+    """text with code blanked where Markdown's reading is certain, keeping the
+    line count: a URL shown as code is not a link, so the Evidence pairing must
+    not count it. Anything less certain is left as it is, so an unusual layout
+    can only make a note fail, never hide a link.
 
-    A fence opens on a line indented at most three spaces (a backtick opener
-    whose info string holds a backtick is not a fence). Where it ends follows
-    Markdown, and where the structure is uncertain the reading that blanks
-    less is taken, so an unclear layout can only reject a note, never hide a
-    link: the fence's container is taken to be the innermost preceding list
-    item whose content indentation W is at most the fence's indentation (top
-    level, W = 0, if none). The fence ends at the first closer inside that
-    container (same character, at least as long, indented W to W+3), else at
-    the container's end: the first non-blank line indented less than W, or
-    the end of the text.
+    Fenced code is blanked only when every fence-like line in the text starts
+    at the left margin: such a line always opens a fence at top level, which
+    closes on a later line of the same character, at least as long, indented
+    at most three spaces, or else runs to the end of the text. A backtick
+    opener whose info string holds a backtick is not a fence.
 
-    Code spans are matched within one block: lines are grouped into
-    paragraphs split at blank lines, list item starts, headings, block
-    quotes, table rows and rule or underline lines, and after a list item or
-    quote line whose content cannot be continued lazily (ends_own_block). A
-    line after a list item or quote line that holds paragraph text joins that
-    paragraph, as Markdown's lazy continuation does. With a tab in any line's
-    leading whitespace or after a list marker, block structure is uncertain:
-    no fence is stripped and code spans are matched within one line only."""
+    Code spans are matched within one line, and only when no remaining line has
+    an unmatched backtick run (so no span can cross a line end) and no line
+    holds HTML, an autolink with a backtick or a link reference definition
+    with a backtick."""
     lines = text.split("\n")
-    out, i = list(lines), 0
-    tabs = any(TAB_LAYOUT.match(line) for line in lines)
-    if tabs:
-        i = len(lines)  # list widths are uncertain with tabs: strip no fences
-    while i < len(lines):
-        m = FENCE.match(lines[i])
-        if m and not (m.group(1)[0] == "`" and "`" in lines[i][m.end():]):
-            d = indent(lines[i])
-            w = max((x for x in map(item_width, lines[:i]) if x is not None and x <= d), default=0)
-            end = len(lines)
-            if w:
-                end = next((k for k in range(i + 1, len(lines)) if lines[k].strip() and indent(lines[k]) < w), end)
-            mark = m.group(1)
-            close = re.compile(r"^ {%d,%d}%s{%d,}\s*$" % (w, w + 3, re.escape(mark[0]), len(mark)))
-            j = next((k for k in range(i + 1, end) if close.match(lines[k])), None)
-            stop = end if j is None else j + 1
-            out[i:stop] = [""] * (stop - i)
-            i = stop
-            continue
-        i += 1
-    result, block = [], []
-
-    def flush():
-        if block:
-            parts = strip_spans("\n".join(block)).split("\n")
-            assert len(parts) == len(block)
-            result.extend(parts)
-            block.clear()
-
-    for line in out:
-        if not line.strip():
-            flush()
-            result.append(line)
-            continue
-        if BLOCK_START.match(line) or SINGLE_LINE_BLOCK.match(line):
-            flush()
-        block.append(line)
-        if tabs or SINGLE_LINE_BLOCK.match(line) or ends_own_block(line):
-            flush()
-    flush()
-    return "\n".join(result)
+    out = list(lines)
+    if all(FENCE.match(line) for line in lines if FENCE_LIKE.match(line)):
+        i = 0
+        while i < len(lines):
+            m = FENCE.match(lines[i])
+            if m and not (m.group(1)[0] == "`" and "`" in lines[i][m.end():]):
+                mark = m.group(1)
+                close = re.compile(r"^ {0,3}%s{%d,}\s*$" % (re.escape(mark[0]), len(mark)))
+                j = next((k for k in range(i + 1, len(lines)) if close.match(lines[k])), None)
+                stop = len(lines) if j is None else j + 1
+                out[i:stop] = [""] * (stop - i)
+                i = stop
+                continue
+            i += 1
+    stripped = [strip_spans(line) for line in out]
+    if not any(u for _, u in stripped) and not any(NOT_SPAN_SAFE.search(line) for line in out):
+        out = [t for t, _ in stripped]
+    return "\n".join(out)
 
 
 def body_urls(text):
@@ -1072,19 +998,21 @@ def self_test():
         ("link between two double-backtick spans holding single backticks", (good.replace(". text.\n", ". text ``foo`bar`` [extra](https://example.org/extra) ``baz`qux``.\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("escaped backtick does not open a code span", (good.replace(". text.\n", ". text \\`a [extra](https://example.org/extra) `.\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("URL in a double-backtick code span", (good.replace(". text.\n", ". text, as ``https://example.org/x`` shows.\n", 1), two), None),
-        ("URL in a code span that continues onto a second line", (good.replace(". text.\n", ". text `see\n  https://example.org/x` here.\n", 1), two), None),
+        ("unsupported: a code span over two lines is not stripped", (good.replace(". text.\n", ". text `see\n  https://example.org/x` here.\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("code span cannot run into the next list item", (good.replace(". text.\n", ". text `a.\n- Emulatr: [Emu Three](%s) b`.\n" % u4, 1), two), (E_LINKS,)),
         ("code span cannot run past a rule line", (good + "\nfoo `a\n---\nsee [x](%s) b`\n" % u4, two), (E_OUTSIDE, E_LINKS)),
-        ("indented unclosed fence at top level runs to the end", (good + "\n ```\nsee https://example.org/y\n", two), None),
+        ("unsupported: an indented fence is not stripped", (good + "\n ```\nsee https://example.org/y\n", two), (E_OUTSIDE, E_LINKS)),
         ("fence in a list item ends with the item", (good + "  ```\n- Emulatr: [Emu Three](%s). text.\n```\n" % u4, two), (E_LINKS,)),
         ("fence in a list item is not closed from the next item", (good + "  ```\n- Emulatr: [Emu Three](%s). text.\n  ```\n" % u4, two), (E_LINKS,)),
-        ("fence closed inside its list item hides its URL", (good + "  ```\n  https://example.org/y\n  ```\n", two), None),
-        ("code span continues lazily after a bullet line", (good + "- Emulator: [Emu Two](%s). see `a\nhttps://example.org/x b`.\n" % u2, [row(u1, "Emu One"), row(u2, "Emu Two"), row(u2, "Emu Two")]), None),
+        ("unsupported: a fence inside a list item is not stripped", (good + "  ```\n  https://example.org/y\n  ```\n", two), (E_TWOLINKS, E_LINKS)),
+        ("unsupported: a lazily continued code span is not stripped", (good + "- Emulator: [Emu Two](%s). see `a\nhttps://example.org/x b`.\n" % u2, [row(u1, "Emu One"), row(u2, "Emu Two"), row(u2, "Emu Two")]), (E_TWOLINKS, E_LINKS)),
         ("code span cannot join a heading in a list item to the next paragraph", (good + "\n- # head `a\nsee [x](%s) b`\n" % u4, two), (E_FORM, E_LINKS)),
         ("code span cannot join indented code in a list item to the next paragraph", (good + "\n-      code `a\nsee [x](%s) b`\n" % u4, two), (E_FORM, E_LINKS)),
         ("nested and sibling items: a fence ends with its own item", (good + "\n- a\n    - b\n- c\n  ```\n- d [x](%s)\n" % u4, two), (E_FORM, E_LINKS)),
         ("tab in a list marker gap: no fence is stripped", (good + "\n-\tc\n  ```\n  https://example.org/y\n", two), (E_OUTSIDE, E_LINKS)),
         ("tab after a list marker: a code span cannot run into that item", (good.replace(". text.\n", ". text `a.\n-\tEmulatr: [Emu Three](%s) b`.\n" % u4, 1), two), (E_TWOLINKS, E_LINKS)),
+        ("code span cannot run into a deeply indented nested item", (good.replace(". text.\n", ". text `a\n    - [Extra](https://example.org/extra) b`\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("indented fence after a closed list does not make its closer an opener", (good + "\nparagraph\n\n  ```\ncode\n```\n- Community: [Extra](https://example.org/extra).\n", two), (E_LINKS,)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
