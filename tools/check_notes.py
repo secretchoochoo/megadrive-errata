@@ -253,6 +253,53 @@ HTML_LIKE = re.compile(r"<[A-Za-z/!?]")
 # A link reference definition holding a backtick: its destination and title
 # are not read for code spans.
 REFDEF_TICK = re.compile(r"^ {0,3}\[[^\]]+\]:.*`")
+def link_tick(line):
+    """True when a backtick may sit in an inline link's destination or title,
+    where it does not open a code span: for each '](' the destination (<...>
+    or a run with balanced parentheses) and an optional quoted or bracketed
+    title are read as in CommonMark; a backtick in either, or a link that does
+    not read cleanly while a backtick follows it, counts."""
+    for m in re.finditer(r"\]\(", line):
+        i, n = m.end(), len(line)
+        while i < n and line[i] in " \t":
+            i += 1
+        start = i
+        if i < n and line[i] == "<":
+            j = line.find(">", i)
+            if j < 0:
+                return "`" in line[start:]
+            i = j + 1
+        else:
+            depth = 0
+            while i < n and line[i] not in " \t":
+                if line[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if line[i] == "(":
+                    depth += 1
+                elif line[i] == ")":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                i += 1
+        if "`" in line[start:i]:
+            return True
+        while i < n and line[i] in " \t":
+            i += 1
+        if i < n and line[i] in "\"'(":
+            close = ")" if line[i] == "(" else line[i]
+            j = line.find(close, i + 1)
+            if j < 0:
+                return "`" in line[i:]
+            if "`" in line[i:j]:
+                return True
+            i = j + 1
+            while i < n and line[i] in " \t":
+                i += 1
+        if i >= n or line[i] != ")":
+            if "`" in line[m.end():]:
+                return True
+    return False
 
 
 def strip_code(text):
@@ -264,12 +311,14 @@ def strip_code(text):
     Fenced code is blanked only when every fence-like line in the text starts
     at the left margin: such a line always opens a fence at top level, which
     closes on a later line of the same character, at least as long, indented
-    at most three spaces, or else runs to the end of the text. A backtick
+    at most three spaces and followed only by spaces or tabs, or else runs to
+    the end of the text. A backtick
     opener whose info string holds a backtick is not a fence.
 
     Code spans are matched within one line, and only when no remaining line has
     an unmatched backtick run (so no span can cross a line end) and no line
-    is a link reference definition holding a backtick. If any line may hold
+    is a link reference definition holding a backtick or has a backtick after
+    an inline link's '](' (a destination or title). If any line may hold
     HTML or an autolink ('<' then a letter, '/', '!' or '?'), nothing is
     stripped: inside an HTML block neither fences nor spans are read."""
     lines = text.split("\n")
@@ -282,7 +331,7 @@ def strip_code(text):
             m = FENCE.match(lines[i])
             if m and not (m.group(1)[0] == "`" and "`" in lines[i][m.end():]):
                 mark = m.group(1)
-                close = re.compile(r"^ {0,3}%s{%d,}\s*$" % (re.escape(mark[0]), len(mark)))
+                close = re.compile(r"^ {0,3}%s{%d,}[ \t]*$" % (re.escape(mark[0]), len(mark)))
                 j = next((k for k in range(i + 1, len(lines)) if close.match(lines[k])), None)
                 stop = len(lines) if j is None else j + 1
                 out[i:stop] = [""] * (stop - i)
@@ -290,7 +339,7 @@ def strip_code(text):
                 continue
             i += 1
     stripped = [strip_spans(line) for line in out]
-    if not any(u for _, u in stripped) and not any(REFDEF_TICK.search(line) for line in out):
+    if not any(u for _, u in stripped) and not any(REFDEF_TICK.search(line) or link_tick(line) for line in out):
         out = [t for t, _ in stripped]
     return "\n".join(out)
 
@@ -1020,6 +1069,8 @@ def self_test():
         ("code span cannot run into a deeply indented nested item", (good.replace(". text.\n", ". text `a\n    - [Extra](https://example.org/extra) b`\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("indented fence after a closed list does not make its closer an opener", (good + "\nparagraph\n\n  ```\ncode\n```\n- Community: [Extra](https://example.org/extra).\n", two), (E_LINKS,)),
         ("fence line inside an HTML block does not hide a later link", (good + "\n<div>\n```\n</div>\n\n- Community: [Extra](https://example.org/extra)\n```\n```\n", two), (E_LINKS,)),
+        ("backtick in a link destination does not open a code span", (good.replace(". text.\n", ". text [local](foo`bar) [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("non-breaking space after a fence is not a closer", (good + "\n~~~\ncode\n~~~\u00a0\n~~~\n- Community: [Extra](https://example.org/extra).\n", two), (E_LINKS,)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
