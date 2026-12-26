@@ -4,6 +4,8 @@ Note: [No byte-size MOVE to an address register](../../cpu/68000/move-byte-to-an
 
 This is also the example ROM for the [test ROM guide](../README.md): copy this folder to start a new one.
 
+Licence: MIT, as for all test ROMs (see the [README licence table](../../README.md#licence)).
+
 ## Question
 
 Does the opcode word $1040, which would read as MOVE.B D0,A0, raise the illegal instruction exception (vector 4) on a real 68000?
