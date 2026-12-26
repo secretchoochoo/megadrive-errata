@@ -83,7 +83,7 @@ test-roms/<note-id>/
 ```
 
 - The note must exist. If the behaviour has no note yet, propose the note first (see [CONTRIBUTING.md](../CONTRIBUTING.md#step-by-step)), in the same pull request or an earlier one.
-- Keep `README.md` as the only markdown file in the folder. `tools/check_notes.py` reads every other `.md` file two folders deep as a note.
+- Keep `README.md` as the only markdown file in the folder. `tools/check_notes.py` skips all of `test-roms/`, so any other markdown file in a ROM folder is not checked.
 - A second ROM for the same note goes in `test-roms/<note-id>-<short-name>/`.
 - When copying the example, replace the SHA-256 and the size in the new README with the values from the new ROM's own build, and clear the results table.
 
@@ -107,7 +107,7 @@ The ROM in [`vdp-vsram-entry-width/`](vdp-vsram-entry-width/) tests the note [VS
 
 ## Reading the result
 
-The colour is the result: green, red, yellow or blue, as the ROM's README lists. For a quick check the colour is enough.
+The colour is the result, one of the colours the ROM's README lists. For a quick check the colour is enough.
 
 **In an emulator.** The colour shows on the emulator's screen. To read the result block in work RAM, use an emulator with a debugger that can show memory. [MAME](https://www.mamedev.org/) is one: its [debugger](https://docs.mamedev.org/debugger/index.html) has memory viewer windows and [memory commands](https://docs.mamedev.org/debugger/memory.html) such as `dump`, and it emulates the Genesis (its `genesis` system, with the ROM loaded in the cartridge slot). Open the 68000's memory at $FF0000 and compare with the block layout in the ROM's README; some emulators show work RAM with the bytes of each word swapped. An emulator run is evidence about that emulator only (see [Reporting results](#reporting-results)).
 
