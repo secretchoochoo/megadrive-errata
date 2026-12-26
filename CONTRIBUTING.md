@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping. Reports and questions go in GitHub issues; changes go in pull requests; both use the templates in this repository. Matters that must stay private (security or conduct) go through Security → Report a vulnerability, see [SECURITY.md](SECURITY.md). This project records where official Mega Drive / Genesis documents are wrong or unclear, and how we know. Please read the [README](README.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Thank you for helping. Reports and questions go in GitHub issues; changes go in pull requests; both use the templates in this repository. Matters that must stay private (security or conduct) go through Security → Report a vulnerability, see [SECURITY.md](SECURITY.md). This project records whether statements in the official Mega Drive / Genesis documents are right, wrong, unclear or disputed, and how we know. Please read the [README](README.md) first, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## What we accept
 
