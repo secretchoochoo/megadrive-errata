@@ -39,7 +39,7 @@ A data port read returns 16 bits, so a VSRAM read also returns the bits above th
 | Yellow | 3 | $FFFF in all 40 entries | All 16 bits are stored and read back. No source read for the note gives this. |
 | Cyan | 4 | anything else, or the entries differ | Another width, a stuck bit, or entries that disagree. The common mask, or the first entry that differs, is recorded. |
 | Magenta | 5 | | A 68000 exception was taken; its vector is recorded. |
-| Blue | 0 | | The test did not finish. |
+| Blue | 0 | | The test did not finish (a hang or a fault after the palette was set). If a DMA left running before a reset never ends, the ROM stays in step 3 with code 0 in RAM and the screen not set, as in the example ROM. |
 
 The ROM sets every palette entry, so the colour shows over the whole screen whatever the planes hold. Entries 40 to 63 (VSRAM $50 to $7E) are not written or read: the Overview gives 40 entries, and what addresses past them hold is a separate question.
 
@@ -54,7 +54,7 @@ For automated readers, the ROM writes a block at $FF0000. Values are big-endian,
 | $06 | word | vector number taken, 0 if none |
 | $08 | word | entry 0's stored-bits mask (the common mask when all 40 agree) |
 | $0A | word | the first entry whose mask differs from entry 0's, $FFFF if none |
-| $0C | word | number of entries tested, 40 |
+| $0C | word | number of entries the ROM tests, 40 (the planned total, written before the passes, not a count of entries read) |
 | $0E | word | 0 |
 | $10 | 6 words | raw reads: entry 0 then entry 39, for the $FFFF, $AAAA and $5555 passes in that order |
 | $1C | 40 words | stored-bits mask of each entry, 0 to 39 |
@@ -81,9 +81,9 @@ Another binutils version may encode the same source differently. If your hash ma
 
 ## Run it on hardware
 
-Build the ROM (or take a build whose SHA-256 matches the one above), write it to a flash cart and power the console on. Look for the screen colour and, if the cart or a debugger can show work RAM, the result code at $FF0004, the mask at $FF0008 and the raw reads at $FF0010. Green (code 1) would match the Overview's VSRAM access page and the emulators; red (code 2) would match its terminology list. Yellow or cyan is another answer worth reporting with the recorded values. Blue means the test did not finish; magenta means a 68000 exception.
+Build the ROM (or take a build whose SHA-256 matches the one above), write it to a flash cart and power the console on. Look for the screen colour and, if the cart or a debugger can show work RAM, the result code at $FF0004, the mask at $FF0008 and the raw reads at $FF0010. Green (code 1) would match the Overview's VSRAM access page and the emulators; red (code 2) would match its terminology list. Yellow or cyan is another answer worth reporting with the recorded values. Blue means the test did not finish; magenta means a 68000 exception. If the screen never changes colour at all, read the result code in RAM: code 0 with the screen not set means the ROM is still waiting for a DMA left running before a reset (step 3).
 
-To report a run, add a row to the results table below by pull request, or open an issue with the [Add or upgrade evidence](https://github.com/secretchoochoo/megadrive-errata/issues/new?template=evidence-upgrade.yml) form. Give the console model and revision, region, cart and firmware, the first eight digits of the ROM's SHA-256, the colour and code, and the recorded values, as the [guide](../README.md#reporting-results) lists.
+To report a run, add a row to the results table below by pull request, or open an issue in this repository with the "Add or upgrade evidence" form (Issues, then New issue). Give the console model and revision, region, cart and firmware, the first eight digits of the ROM's SHA-256, the colour and code, and the recorded values, as the [guide](../README.md#reporting-results) lists.
 
 ## Results
 

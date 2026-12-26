@@ -29,7 +29,7 @@
         .set    R_VECTOR,   6               | word vector number, 0 if none
         .set    R_STORED,   8               | word entry 0's stored-bits mask
         .set    R_DIFFER,   10              | word first entry whose mask differs, $FFFF if none
-        .set    R_COUNT,    12              | word number of entries tested
+        .set    R_COUNT,    12              | word number of entries the ROM tests (the planned total, written before the passes)
         .set    R_PAD,      14              | word 0
         .set    R_RAW,      16              | 6 words: entry 0 and entry 39, per pattern
         .set    R_MASKS,    28              | 40 words: stored-bits mask per entry
