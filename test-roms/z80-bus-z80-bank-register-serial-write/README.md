@@ -2,7 +2,7 @@
 
 Note: [Z80 bank register selects a 32 KB window of 68000 memory](../../z80-bus/z80-bank-register-serial-write.md) (`z80-bus-z80-bank-register-serial-write`).
 
-Licence: MIT, as for all test ROMs (see the [README licence table](../../README.md#licence)).
+Licence: the ROM source, build files and built ROM are MIT; this README is prose, under CC BY 4.0 (see the [README licence table](../../README.md#licence)).
 
 ## Question
 

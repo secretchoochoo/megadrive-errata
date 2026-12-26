@@ -4,7 +4,7 @@ Note: [No byte-size MOVE to an address register](../../cpu/68000/move-byte-to-an
 
 This is also the example ROM for the [test ROM guide](../README.md): copy this folder to start a new one.
 
-Licence: MIT, as for all test ROMs (see the [README licence table](../../README.md#licence)).
+Licence: the ROM source, build files and built ROM are MIT; this README is prose, under CC BY 4.0 (see the [README licence table](../../README.md#licence)).
 
 ## Question
 

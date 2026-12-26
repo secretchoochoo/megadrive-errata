@@ -2,7 +2,7 @@
 
 Note: [YM2612 ports and status read](../../sound/ym2612-ports-and-busy-flag.md) (`sound-ym2612-ports-and-busy-flag`).
 
-Licence: MIT, as for all test ROMs (see the [README licence table](../../README.md#licence)).
+Licence: the ROM source, build files and built ROM are MIT; this README is prose, under CC BY 4.0 (see the [README licence table](../../README.md#licence)).
 
 ## Question
 
