@@ -204,6 +204,22 @@ def is_readme(url):
 URL_IN_TEXT = re.compile(r"(?:https?:)?//[\w-]+(?:\.[\w-]+)+[^\s)<>\]`'\"]*", re.I)
 
 
+def strip_code(text):
+    """text with fenced code blocks blanked (line count kept) and every inline
+    code span that holds a URL replaced by an empty span: a URL shown as code is
+    not a link, so the Evidence pairing must not count it."""
+    out, fenced = [], False
+    for line in text.split("\n"):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            out.append("")
+        elif fenced:
+            out.append("")
+        else:
+            out.append(re.sub(r"`[^`\n]*`", lambda m: "``" if URL_IN_TEXT.search(m.group(0)) else m.group(0), line))
+    return "\n".join(out)
+
+
 def body_urls(text):
     """Every http(s) or protocol-relative (//host/...) URL in text: markdown
     targets, autolinks and bare URLs, with trailing sentence punctuation removed."""
@@ -486,6 +502,8 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
     # so '//github.com', 'GITHUB.COM' and 'https://github.com' are one spelling.
     mine = [dict(r, target=normalize_url(r["target"] or "")) for r in rows if r["id"] == nid]
     esec = section(body, "Evidence")
+    if esec is not None:
+        esec = strip_code(esec)
     urls = [normalize_url(u) for u in body_urls(esec)] if esec else []
     kind_of = {r["target"]: r.get("source_kind") for r in mine}
     project_of = {r["target"]: r.get("project") for r in mine}
@@ -901,6 +919,8 @@ def self_test():
         ("two evidence links in one bullet", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, ") and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
         ("second evidence link on a continuation line", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, "). text.\n  and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
         ("evidence link in a paragraph, not a bullet", (good.replace("- Emulator: [Emu Two](%s). text." % u2, "See [Emu Two](%s)." % u2).replace(". text.\nSee", ". text.\n\nSee"), two), (E_OUTSIDE,)),
+        ("URL in a code span inside an Evidence bullet", (good.replace(". text.\n", ". text, as `https://example.org/x` shows.\n", 1), two), None),
+        ("URL in a fenced block after the Evidence bullets", (good + "\n```\nsee https://example.org/y\n```\n", two), None),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
