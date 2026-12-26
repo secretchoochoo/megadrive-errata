@@ -1,6 +1,6 @@
 # Test ROM crosswalk
 
-Public Mega Drive / Genesis test ROMs with published source, mapped to the notes whose claim they exercise. Each test is linked at a pinned commit, and the mapping was made by reading the test's source, not by its name. These ROMs are third-party projects under their own licences. They are linked only, and nothing from them is stored here.
+Public Mega Drive / Genesis test ROMs with published source, mapped to the notes whose claim they exercise. To write and submit a new test ROM for this repository, see the [test ROM guide](test-roms/README.md). Each test is linked at a pinned commit, and the mapping was made by reading the test's source, not by its name. These ROMs are third-party projects under their own licences. They are linked only, and nothing from them is stored here.
 
 A note is raised to `test-rom` only when the test ROM has a recorded result: a published result from real hardware (the author's statement that hardware passes, a results table, or a report or screenshot from a console). A test with no recorded result is listed here without changing the note's grade. A test that covers only part of a note's claim is listed as partial. A note is raised only when the part it covers is the note's main claim or its disputed point, and the note then says which clauses stay untested.
 
