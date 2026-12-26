@@ -24,4 +24,4 @@ The V counter read in the high byte of $C00008 is not a plain line number. On an
 
 The test ROM result covers the NTSC 224-line case only. The PAL values rest on Genesis Plus GX and on the test's expected values, which no published PAL run confirms. The 240-line PAL mode and interlace, where the counter's low bit is replaced, are not covered by the test.
 
-The H counter in the low byte also jumps once per line, but the emulators read do not agree on where in 40-cell mode, so that point is left out of this note.
+The H counter in the low byte also jumps once per line; that is a separate note ([H counter jump during horizontal blanking](h-counter-jump-in-horizontal-blank.md)), which also records the one-value disagreement between emulators in 40-cell mode.

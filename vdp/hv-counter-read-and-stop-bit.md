@@ -24,6 +24,6 @@ The word at $C00008 returns the vertical counter in its high byte and the horizo
 
 ## Notes
 
-The manual does not give the jump points of the counters during blanking.
+The manual does not give the jump points of the counters during blanking; see the [V counter jump](v-counter-jump-in-vertical-blank.md) and [H counter jump](h-counter-jump-in-horizontal-blank.md) notes.
 
 The register table on printed p.12 says M3 stops the counters, and the external interrupt section on p.10 says an HL interrupt stops them; the HV counter section on p.25 describes the same bit as a counter latch mode, with the counter latched by the HL trigger. The die-derived Nuked-MD and Genesis Plus GX both model the latch reading: display timing and the counters continue, and only the value presented at $C00008 is held. The p.12 wording is loose rather than wrong in effect, since software sees a frozen value either way. In mode 4 Nuked-MD holds only the horizontal latch and lets the vertical one follow the counter, as the Genesis Plus GX read routine also does. The p.25 text says the latch is taken when HL goes high; in Nuked-MD the latch loads on a falling edge of the input, and the I/O chip drives HL low to signal an interrupt. That polarity difference is read from source only and is not graded here.
