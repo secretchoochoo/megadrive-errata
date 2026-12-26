@@ -26,7 +26,7 @@ We do not accept uploaded manuals, scans, page images or long quotations, and we
 
 1. Search the notes for the register or behaviour first; one may exist already.
 2. Open an issue with one of the forms (new erratum, correction or evidence upgrade), or go straight to a pull request.
-3. For a new note, copy `templates/note.md` into the right folder (`cpu/68000/`, `vdp/`, `sound/`, `z80-bus/` or a new area), fill it in, and add one row to `evidence.tsv` for each item in its `## Evidence` section.
+3. For a new note, copy `templates/note.md` into the right folder (`cpu/68000/`, `vdp/`, `sound/`, `z80-bus/` or a new area), fill it in, and add one row to `evidence.tsv` for each item in its `## Evidence` section. Every link in that section counts as evidence. A URL shown as code there is skipped only in an inline code span that opens and closes on one line, or in a fenced block whose fence lines start at the left margin. Put any other code, and any HTML, in `## Notes`.
 4. Keep double quotes out of the `.tsv` files (use single quotes), because they break GitHub's table view; the checker rejects them. Run `python3 tools/check_notes.py` (it needs PyYAML). If you changed `inventory.tsv`, run `python3 tools/make_inventory_md.py` as well.
 5. Open a pull request using the template.
 
