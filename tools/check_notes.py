@@ -228,6 +228,9 @@ class FrontmatterLoader(yaml.SafeLoader):
     def construct_mapping(self, node, deep=False):
         seen = set()
         for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                self.merge_keys = True
+                continue
             key = self.construct_object(key_node, deep=deep)
             try:
                 if key in seen:
@@ -244,6 +247,7 @@ def parse(text):
         return None, text
     loader = FrontmatterLoader(m.group(1))
     loader.repeated_keys = []
+    loader.merge_keys = False
     try:
         data = loader.get_single_data()
     except yaml.YAMLError as e:
@@ -256,6 +260,7 @@ def parse(text):
     order = list(data)
     fm["__order"] = order
     fm["__repeated"] = loader.repeated_keys
+    fm["__merge"] = loader.merge_keys
     return fm, m.group(2)
 
 
@@ -370,6 +375,19 @@ def names_project(project, text):
     return bool(re.search(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])", text, re.I))
 
 
+def rom_test_name(project, text):
+    """The test name in a Test ROM bullet's text '<project>, <test name>', else
+    None. The project may be written in any case and without a trailing
+    parenthesised part ('testpico, time loop' for 'testpico (notaz)')."""
+    full = project.strip()
+    short = re.sub(r"\s*\([^)]*\)\s*$", "", full).strip()
+    for name in dict.fromkeys(n for n in (full, short) if n):
+        if text[:len(name) + 2].lower() == name.lower() + ", ":
+            rest = text[len(name) + 2:].strip()
+            return rest or None
+    return None
+
+
 def evidence_bullet_problems(esec, mine):
     """Problems with the Evidence bullets against their paired evidence.tsv rows
     (mine, URLs normalised). Every bullet holding a URL has the form
@@ -403,7 +421,7 @@ def evidence_bullet_problems(esec, mine):
         if not project:
             continue
         if base == "Test ROM":
-            ok = text.startswith(project + ", ")
+            ok = rom_test_name(project, text) is not None
         elif base == "Test ROM result":
             ok = names_project(project, text + rest)
         else:
@@ -428,6 +446,8 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
         errs.append("section '## %s' appears more than once" % h)
     for k in fm["__repeated"]:
         errs.append("key %r appears more than once in the frontmatter" % (k,))
+    if fm["__merge"]:
+        errs.append("frontmatter uses a YAML merge key (<<), which can hide a repeated key")
     if fm["__order"] != KEYS:
         errs.append("frontmatter keys must be exactly %s, got %s" % (KEYS, fm["__order"]))
     ev, ag = fm.get("evidence"), fm.get("agreement")
@@ -489,14 +509,13 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
         if u not in targets and unpinned_github(u):
             errs.append(unpinned_github(u))
     for r in mine:
-        if r.get("source_kind") == "test-rom-result":
+        if r.get("source_kind") == "test-rom-result" and (r.get("project") or "").strip():
             m = re.search(r"Covers:\s*(.*?)\.?\s*$", r.get("note") or "")
             names = [n.strip() for n in m.group(1).split(";") if n.strip()] if m else []
             if not names:
                 errs.append("test-rom-result row for %s needs a note ending in 'Covers: <test names>'" % r["target"])
             for n in names:
-                label = "%s, %s" % (r.get("project"), n)
-                backed = any(b_type == "Test ROM" and b_label == label
+                backed = any(b_type == "Test ROM" and rom_test_name(r.get("project") or "", b_label) == n
                              and kind_of.get(b_url) == "test-rom"
                              and project_of.get(b_url) == r.get("project")
                              for b_type, b_label, b_url in bullets_ev)
@@ -772,6 +791,7 @@ def self_test():
     E_DUPSEC = "appears more than once"
     E_CONSOLE = "names the console it ran on"
     E_DUPKEY = "appears more than once in the frontmatter"
+    E_MERGE = "uses a YAML merge key"
     E_LABEL = "is paired with an evidence.tsv row of source_kind"
     E_LABELNAME = "is not one of"
     E_PROJECT = "does not name its row's project"
@@ -809,6 +829,7 @@ def self_test():
         ("status key present", (good.replace("agreement: manual-wrong", "agreement: manual-wrong\nstatus: verified"), two), (E_KEYS,)),
         ("duplicate evidence key in frontmatter", (good.replace("evidence: emulator", "evidence: manual\nevidence: emulator"), two), (E_DUPKEY,)),
         ("duplicate agreement key in frontmatter", (good.replace("agreement: manual-wrong", "agreement: open\nagreement: manual-wrong"), two), (E_DUPKEY,)),
+        ("merge key hiding a second evidence value", (good.replace("evidence: emulator", "<<: {evidence: manual}\nevidence: emulator"), two), (E_MERGE, E_KEYS)),
         ("non-string frontmatter value", (good.replace("title: T", "title: 12"), two), (E_NOTSTR,)),
         ("bad evidence value", (good.replace("evidence: emulator", "evidence: banana"), two), (E_BADEV,)),
         ("bad agreement value", (good.replace("manual-wrong", "wrong"), two), (E_BADAG,)),
@@ -857,6 +878,8 @@ def self_test():
         ("Test ROM bullet whose text does not start with its project", tr([tr_src, dict(tr_src, label="Other ROM, t2", target=u2), tr_res]), (E_PROJECT,)),
         ("Test ROM bullet naming its project, but not first", tr([tr_src, dict(tr_src, label="t2 of Test ROM", target=u2), tr_res]), (E_PROJECT,)),
         ("Test ROM result bullet naming its project after the link", (tr([tr_src, dict(tr_res, label="issue 5, run report")])[0].replace("](%s). text." % ic, "](%s). Test ROM run on a Model 2." % ic), [tr_src, dict(tr_res, label="issue 5, run report")]), None),
+        ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
+        ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
         ("Test ROM result bullet that never names its project", tr([tr_src, dict(tr_res, label="issue 5, run report")]), (E_PROJECT,)),
         ("Covers name on a Test ROM bullet backed by a non-test-rom row of the project", (tr([tr_src, tr_res])[0], [dict(tr_src, source_kind="test-rom-result", note="Run on a Model 2. Covers: t1."), tr_res]), (E_LABEL, E_COVERS, E_RESULT, E_TRNEED)),
         ("duplicate evidence bullet", (good + "- Emulator: [x](%s). text.\n" % u1, two), (E_LINKS,)),
