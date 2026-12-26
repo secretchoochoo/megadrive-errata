@@ -6,7 +6,7 @@ A note is raised to `test-rom` only when the test ROM has a recorded result: a p
 
 Recorded results used below:
 
-- **testpico**: a run of commit 30a5783 (with only a Makefile change) on a Model 2 VA2 console with a 32X attached, which the ROM switches off before the Mega Drive tests (read from the ROM's source). All Mega Drive tests passed except `time z80 vdp` and `time z80 bank rom`, and the only skipped test was the 32X reset-button test (the report gives 54 of 57 passed and 1 skipped; that the skip is the reset-button test is read from the source, where it is the only test that can return a skip; [hardware run report](https://github.com/jsgroth/jgenesis/issues/482#issuecomment-3058213483)).
+- **testpico**: a run of commit 30a5783 (with only a Makefile change) on a Model 2 VA2 console with a 32X attached ([hardware run report](https://github.com/jsgroth/jgenesis/issues/482#issuecomment-3058213483)). The report gives 54 of 57 passed and 1 skipped; the failures are `time z80 vdp` and `time z80 bank rom`. Read from the ROM's source, not from the report: the ROM switches the 32X off before the Mega Drive tests, and the skipped test is the 32X reset-button test, the only test that can return a skip.
 - **vdp-basic-tests**: the author's statement that all tests pass on actual hardware ([README](https://github.com/jsgroth/hw-test-roms/blob/15f775c3981bda853c9a5c9e27b3d8edea6208d5/genesis/vdp-basic-tests/README.md#L7)).
 - **68k-bcd-verifier**: the author's statement that a Model 1 and a Model 3 VA2 Genesis pass all cases, with the reference data taken from a Model 1 ([README](https://github.com/flamewing/68k-bcd-verifier/blob/39a01be528b0744302bf1dc9b3463fc22a3fc45f/README.md#L5-L10)).
 
