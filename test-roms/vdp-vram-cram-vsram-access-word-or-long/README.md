@@ -2,6 +2,8 @@
 
 Note: [VRAM, CRAM and VSRAM accesses are word or long only](../../vdp/vram-cram-vsram-access-word-or-long.md) (`vdp-vram-cram-vsram-access-word-or-long`).
 
+Licence: MIT, as for all test ROMs (see the [README licence table](../../README.md#licence)).
+
 ## Question
 
 With a VRAM write address of 0 set, what do the two byte writes of the manual's recipe, $AB to $C00000 (the high byte) and then $CD to $C00001 (the low byte), leave in VRAM?
@@ -61,7 +63,11 @@ The script writes `build/rom.bin` (8 KiB, header checksum filled in) and prints 
 3fbcfdd49db1d7739f870bbdec04f72908a556d7b83767c197e430359b0b97a4  build/rom.bin
 ```
 
-Another binutils version may encode the same source differently; report the version with your result. `build/` is not committed.
+Known-good builds (the binutils version and the full SHA-256 that two identical builds gave with it):
+
+- GNU Binutils 2.47 (`m68k-elf-as --version`: 2.47.20260726, Homebrew `m68k-elf-binutils`): `3fbcfdd49db1d7739f870bbdec04f72908a556d7b83767c197e430359b0b97a4`
+
+Another binutils version may encode the same source differently. If your hash matches no known-good line, follow [the guide's steps](../README.md#toolchain-version-and-the-expected-hash): build twice, and add a known-good line for your version in the pull request that adds your result. A results row's ROM SHA-256 must match a known-good line. Installing the toolchain is covered in [the guide](../README.md#installing-the-gnu-binutils-toolchain). `build/` is not committed.
 
 ## Run it on hardware
 
