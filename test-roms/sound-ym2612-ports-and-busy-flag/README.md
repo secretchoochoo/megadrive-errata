@@ -85,7 +85,7 @@ Another binutils version may encode the same source differently. If your hash ma
 
 Build the ROM (or take a build whose SHA-256 matches the one above), write it to a flash cart and power the console on. Look for the screen colour and, if the cart or a debugger can show work RAM, the result code at $FF0004 and the bytes at $FF000B to $FF0011. Green (code 1) would match the manual; red (code 2) and yellow (code 3) are the two emulator answers. Name the console model and revision exactly (for example Model 1 VA6, Model 2 VA1): the note expects consoles with a discrete YM2612 and those with an integrated chip to differ, so one console answers for its own revision only. Blue means the test did not finish; magenta means a 68000 exception.
 
-To report a run, add a row to the results table below by pull request, or open an issue with the [Add or upgrade evidence](https://github.com/secretchoochoo/megadrive-errata/issues/new?template=evidence-upgrade.yml) form. Give the console model and revision, region, cart and firmware, the first eight digits of the ROM's SHA-256, the colour and code, and the recorded values, as the [guide](../README.md#reporting-results) lists.
+To report a run, add a row to the results table below by pull request, or open an issue in this repository with the "Add or upgrade evidence" form (Issues, then New issue). Give the console model and revision, region, cart and firmware, the first eight digits of the ROM's SHA-256, the colour and code, and the recorded values, as the [guide](../README.md#reporting-results) lists.
 
 ## Results
 
