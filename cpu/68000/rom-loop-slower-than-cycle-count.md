@@ -8,7 +8,7 @@ agreement: "consistent"
 
 # 68000 code from ROM runs about 1.5% slower than its cycle counts
 
-On a Mega Drive, 68000 code running from cartridge ROM takes about 1.5% longer than its instruction cycle counts at the documented CPU clock predict. Two emulators add a delay of 2 clocks for every 126 or 128 clocks of 68000 execution (about 1.6%). testpico's timing test expects the same size of effect: it starts a DBRA loop of 10,736 iterations at 10 clock periods each (about 107,360 clocks, sized by the test as 220 lines of 488 clocks) at the beginning of line 0, and requires the V counter to read 223 when it ends, about three lines or 1.5% later than the cycle count alone gives. The Technical Overview gives the 68000 clock as 7.67 MHz (NTSC) and says the console generates DRAM refresh, but gives no figure for clock periods lost by the 68000.
+On a Mega Drive, 68000 code running from cartridge ROM takes about 1.5% longer than its instruction cycle counts at the documented CPU clock predict. Two emulators add a delay of 2 clocks for every 126 or 128 clocks of 68000 execution (about 1.6%). testpico's timing test expects the same size of effect: it starts a DBRA loop of 10,736 iterations at 10 clock periods each (about 107,360 clocks, sized by the test as 220 lines of 488 clocks) at the beginning of line 0, and requires the V counter to read 223 when it ends, about three lines or 1.5% later than the cycle count alone gives. The Technical Overview gives the 68000 clock as 7.67 MHz (NTSC) and says the console generates DRAM refresh, but gives no figure for clock periods lost by the 68000. The general figure is the two emulators' model; the test ROM checks one DBRA loop from ROM, and no hardware result is used for it here.
 
 ## Sources
 

@@ -8,7 +8,7 @@ agreement: "consistent"
 
 # The 68000 does not see DMA busy after its own memory-to-VRAM DMA
 
-After the 68000 writes the command that starts a DMA from 68000 memory to VRAM, the first status read it makes already has bit 1 (DMA busy) clear. The 68000 is held off the bus while the transfer runs and resumes with the busy bit reading 0, so for this mode the busy bit is never seen set by the 68000 itself, unlike a VRAM fill or copy, which run while the 68000 continues and report busy until they end. The Technical Overview says the 68000 is stopped during a memory-to-VRAM DMA and lists bit 1 as DMA busy, without saying what the bit shows when the 68000 resumes.
+After the 68000 writes the command that starts a DMA from 68000 memory to VRAM, the first status read it makes already has bit 1 (DMA busy) clear. The 68000 is held off the bus while the transfer runs and resumes with the busy bit reading 0, so for this mode the busy bit is never seen set by the 68000 itself, unlike a VRAM fill or copy, which run while the 68000 continues and report busy until they end. The Technical Overview says the 68000 is stopped during a memory-to-VRAM DMA and lists bit 1 as DMA busy, without saying what the bit shows when the 68000 resumes. The statement is graded on two emulators, whose model covers every length and every memory-to-VRAM transfer; the test ROM listed below expects the same for transfers of 1, 4 and 8 words to VRAM only, and no hardware result is used.
 
 ## Sources
 
