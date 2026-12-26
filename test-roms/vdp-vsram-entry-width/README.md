@@ -28,7 +28,7 @@ The Technical Overview describes VSRAM as 40 words. Its terminology list gives e
 
 ### Bits that are not stored
 
-A data port read returns 16 bits, so a VSRAM read also returns the bits above the stored ones. Both emulators fill them from the write FIFO rather than returning zero (see the links in the table below). The ROM does not assume what they hold: it fills the FIFO with the complement of the pattern before each read pass, so a bit filled from the FIFO always reads opposite to the pattern and drops out of the mask. A bit filled from anywhere else that does not follow the pattern drops out too, because the $AAAA and $5555 passes give it both values. Only a bit that reads back what was written in all three passes, in every entry, is counted as stored. The three patterns also catch a bit stuck at 0 or 1 in one entry: its mask then differs from the others.
+A data port read returns 16 bits, so a VSRAM read also returns the bits above the stored ones. Both emulators the note cites (Genesis Plus GX and BlastEm) fill them from the write FIFO rather than returning zero (see the links in the table below). The ROM does not assume what they hold: it fills the FIFO with the complement of the pattern before each read pass, so a bit filled from the FIFO always reads opposite to the pattern and drops out of the mask. A bit filled from anywhere else that does not follow the pattern drops out too, because the $AAAA and $5555 passes give it both values. Only a bit that reads back what was written in all three passes, in every entry, is counted as stored. The three patterns also catch a bit stuck at 0 or 1 in one entry: its mask then differs from the others.
 
 ## Expected result for each answer
 
@@ -36,7 +36,7 @@ A data port read returns 16 bits, so a VSRAM read also returns the bits above th
 | --- | --- | --- | --- |
 | Green | 1 | $07FF in all 40 entries | 11 bits, VS10 to VS0, as the Technical Overview's p.33 and p.50 show. [Genesis Plus GX at its pin](https://github.com/ekeeke/Genesis-Plus-GX/blob/6f6d34f43e4bb691588361f99f0733b78424c698/core/vdp_ctrl.c#L2554-L2558) and [BlastEm at its pin](https://github.com/libretro/blastem/blob/efdf9c9018ad8cba7700cd19b9b706da12aa9f0a/vdp.c#L1319-L1325) both read the low 11 bits and fill bits 15 to 11 from the FIFO, which predicts raw reads of $07FF, $52AA and $AD55 for the three passes. |
 | Red | 2 | $03FF in all 40 entries | 10 bits, as the Technical Overview's terminology list (p.12) says. |
-| Yellow | 3 | $FFFF in all 40 entries | All 16 bits are stored and read back. No source read for the note gives this. |
+| Yellow | 3 | $FFFF in all 40 entries | All 16 bits are stored and read back. No source cited by the note gives this; MAME 0.289 does (see Results). |
 | Cyan | 4 | anything else, or the entries differ | Another width, a stuck bit, or entries that disagree. The common mask, or the first entry that differs, is recorded. |
 | Magenta | 5 | | A 68000 exception was taken; its vector is recorded. |
 | Blue | 0 | | The test did not finish (a hang or a fault after the palette was set). If a DMA left running before a reset never ends, the ROM stays in step 3 with code 0 in RAM and the screen not set, as in the example ROM. |
@@ -81,15 +81,19 @@ Another binutils version may encode the same source differently. If your hash ma
 
 ## Run it on hardware
 
-Build the ROM (or take a build whose SHA-256 matches the one above), write it to a flash cart and power the console on. Look for the screen colour and, if the cart or a debugger can show work RAM, the result code at $FF0004, the mask at $FF0008 and the raw reads at $FF0010. Green (code 1) would match the Overview's VSRAM access page and the emulators; red (code 2) would match its terminology list. Yellow or cyan is another answer worth reporting with the recorded values. Blue means the test did not finish; magenta means a 68000 exception. If the screen never changes colour at all, read the result code in RAM: code 0 with the screen not set means the ROM is still waiting for a DMA left running before a reset (step 3).
+Build the ROM (or take a build whose SHA-256 matches the one above), write it to a flash cart and power the console on. Look for the screen colour and, if the cart or a debugger can show work RAM, the result code at $FF0004, the mask at $FF0008 and the raw reads at $FF0010. Green (code 1) would match the Overview's VSRAM access page, Genesis Plus GX and BlastEm; yellow (code 3) would match MAME 0.289; red (code 2) would match its terminology list. Cyan is another answer worth reporting with the recorded values. Blue means the test did not finish; magenta means a 68000 exception. If the screen never changes colour at all, read the result code in RAM: code 0 with the screen not set means the ROM is still waiting for a DMA left running before a reset (step 3).
 
 To report a run, add a row to the results table below by pull request, or open an issue in this repository with the "Add or upgrade evidence" form (Issues, then New issue). Give the console model and revision, region, cart and firmware, the first eight digits of the ROM's SHA-256, the colour and code, and the recorded values, as the [guide](../README.md#reporting-results) lists.
 
 ## Results
 
-Add a row for each run, with a pull request. A run in an emulator is evidence about that emulator only. A run on a real console is the result a note's grade can cite. See the [guide](../README.md#reporting-results).
+The two emulators disagree on this ROM. In BlastEm 1.0.0 it gives green, code 1: 11 bits stored in all 40 entries. In MAME 0.289 it gives yellow, code 3: all 16 bits stored and read back. Not yet confirmed on hardware.
+
+The rows below are emulator runs. An emulator row shows only what that emulator does; it is not evidence about a console and does not change the note's grade. Only a run on a real console can raise the note to `test-rom`. Add a row for each run, with a pull request. See the [guide](../README.md#reporting-results).
 
 | Console model and revision | Region | Cart | Emulator and version | ROM SHA-256 (first 8) | Result | Mask ($08) | Raw reads ($10-$1B) | Date | Reported by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | BlastEm 1.0.0, default model (md1va3) | d196eb0c | Green, code 1 | $07FF | $07FF $07FF $52AA $52AA $AD55 $AD55 | 2026-12-26 | secretchoochoo |
+| | | | MAME 0.289, `genesis` | d196eb0c | Yellow, code 3 | $FFFF | $FFFF $FFFF $AAAA $AAAA $5555 $5555 | 2026-12-26 | secretchoochoo |
 
-No results yet.
+No console results yet.

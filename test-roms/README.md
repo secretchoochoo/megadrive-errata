@@ -93,7 +93,7 @@ The ROM in [`vdp-vsram-entry-width/`](vdp-vsram-entry-width/) tests the note [VS
 
 **The disputed point.** The Technical Overview contradicts itself: its terminology list gives each of the 40 VSRAM entries 10 bits, while its VSRAM access and vertical scroll pages show 11. Both emulators the note cites read back 11. The question the ROM asks is therefore narrow: how many bits of an entry come back unchanged from a data port read.
 
-**The list of answers.** Every source gets its own result, decided before any code was written: 11 bits (the Overview's later pages and both emulators), 10 bits (the terminology list), and 16 bits, which no source gives but which a stored-everything VDP would show and which must not be mistaken for either. Anything else, including entries that disagree with each other, is a fourth answer, and the usual two remain: an exception, and "did not finish". The manual has no single answer here, so green goes to the answer of the pages the note relies on, and the README names the source behind every colour.
+**The list of answers.** Every source gets its own result, decided before any code was written: 11 bits (the Overview's later pages and both emulators), 10 bits (the terminology list), and 16 bits, which no source cited by the note gives but which a stored-everything VDP would show and which must not be mistaken for either. (When the ROM was run, MAME gave exactly this answer, which is why it has its own colour.) Anything else, including entries that disagree with each other, is a fourth answer, and the usual two remain: an exception, and "did not finish". The manual has no single answer here, so green goes to the answer of the pages the note relies on, and the README names the source behind every colour.
 
 **Why more than one pattern.** Writing $FFFF to every entry, as the note suggests, shows which bits can hold a 1 but not which can hold a 0, and a bit stuck at 1 would pass. The ROM also writes $AAAA and $5555, which give every bit both values. It counts a bit as stored only when it reads back what was written in all three passes, so a stuck bit removes itself rather than inflating the answer.
 
@@ -103,7 +103,7 @@ The ROM in [`vdp-vsram-entry-width/`](vdp-vsram-entry-width/) tests the note [VS
 
 **Colours and codes.** Code 1 green is 11 bits, code 2 red is 10, code 3 yellow is 16, code 4 cyan is anything else, code 5 magenta is an exception, and code 0 blue is set first and stays if the test stops. Every answer a source gives has a colour of its own, so the screen alone tells a reader which source the console agrees with.
 
-**The RAM block.** After 'ERRT' and the code, the block holds the common mask, the first entry whose mask differs (or $FFFF), the number of entries tested, the raw reads of the first and last entries in each pass, and all 40 masks. The raw reads let a reader check the classification by hand: with the emulators' FIFO fill, the three passes read $07FF, $52AA and $AD55. The per-entry masks show where a cyan result came from.
+**The RAM block.** After 'ERRT' and the code, the block holds the common mask, the first entry whose mask differs (or $FFFF), the number of entries tested, the raw reads of the first and last entries in each pass, and all 40 masks. The raw reads let a reader check the classification by hand: with the FIFO fill that Genesis Plus GX and BlastEm model, the three passes read $07FF, $52AA and $AD55; BlastEm's run gives exactly those values. The per-entry masks show where a cyan result came from.
 
 ## Reading the result
 
