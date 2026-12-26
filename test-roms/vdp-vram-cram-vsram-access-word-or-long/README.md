@@ -63,11 +63,21 @@ The script writes `build/rom.bin` (8 KiB, header checksum filled in) and prints 
 
 Another binutils version may encode the same source differently; report the version with your result. `build/` is not committed.
 
+## Run it on hardware
+
+Build the ROM (or take a build whose SHA-256 matches the one above), write it to a flash cart and power the console on. Look for the screen colour and, if the cart or a debugger can show work RAM, the result code at $FF0004 and the four words at $FF0010 (VRAM after the byte writes). Green (code 1) would match the manuals' byte-access text; red (code 2) would match the emulators. Blue means the test did not finish; magenta means a 68000 exception.
+
+To report a run, add a row to the results table below by pull request, or open an issue with the [Add or upgrade evidence](https://github.com/secretchoochoo/megadrive-errata/issues/new?template=evidence-upgrade.yml) form. Give the console model and revision, region, cart and firmware, the first eight digits of the ROM's SHA-256, the colour and code, and the recorded values, as the [guide](../README.md#reporting-results) lists.
+
 ## Results
 
-Add a row for each run, with a pull request. A run in an emulator shows only whether that emulator matches one of the answers; it does not change the note's grade. Only a run on a real console can raise the note to `test-rom`. See the [guide](../README.md#reporting-results).
+In BlastEm 1.0.0 and MAME 0.289 this ROM gives red, code 2: each byte write was stored as a word with the byte in both halves. Both emulators agree. Not yet confirmed on hardware.
+
+The rows below are emulator runs. An emulator row shows only what that emulator does; it is not evidence about a console and does not change the note's grade. Only a run on a real console can raise the note to `test-rom`. Add a row for each run, with a pull request.
 
 | Console model and revision | Region | Cart | Emulator and version | ROM SHA-256 (first 8) | Result | VRAM after ($10-$17) | Date | Reported by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | BlastEm 1.0.0, default model (md1va3) | 3fbcfdd4 | Red, code 2 | $ABAB $CDCD $3333 $4444 | 2026-12-26 | secretchoochoo |
+| | | | MAME 0.289, `genesis` | 3fbcfdd4 | Red, code 2 | $ABAB $CDCD $3333 $4444 | 2026-12-26 | secretchoochoo |
 
-No results yet.
+No console results yet.
