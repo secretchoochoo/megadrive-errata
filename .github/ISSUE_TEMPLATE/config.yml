@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private report (security or conduct)
+    url: https://github.com/secretchoochoo/megadrive-errata/security/advisories/new
+    about: Use this for matters that must stay private. Everything else goes in an issue or pull request.
+  - name: Contributing guide
+    url: https://github.com/secretchoochoo/megadrive-errata/blob/main/CONTRIBUTING.md
+    about: Read this first for the rules on evidence, links and licensing.

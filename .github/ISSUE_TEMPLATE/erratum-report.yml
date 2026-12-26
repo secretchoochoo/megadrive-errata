@@ -1,0 +1,49 @@
+name: Report a new erratum
+description: An official document says one thing and a source shows another.
+labels: ["erratum"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Facts go in your own words. Quote a few words at most, and do not upload manuals or page images. See CONTRIBUTING.md.
+  - type: input
+    id: document
+    attributes:
+      label: Document
+      description: The file as listed in inventory.tsv (original_filename), or its title if it is not listed yet.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: Printed page and, if different, PDF page.
+    validations:
+      required: true
+  - type: textarea
+    id: manual-says
+    attributes:
+      label: What the document says
+      description: In your own words, with at most a short phrase quoted.
+    validations:
+      required: true
+  - type: textarea
+    id: hardware-does
+    attributes:
+      label: What the hardware does
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence links
+      description: One per line. GitHub links must be pinned (blob, full 40-character SHA, line range). Say if it is an emulator, a test ROM, a hardware measurement or a community page.
+    validations:
+      required: true
+  - type: checkboxes
+    id: licence
+    attributes:
+      label: Licence
+      options:
+        - label: I agree that what I submit may be used under CC BY 4.0 (prose) and CC0 1.0 (data), and I have the right to submit it.
+          required: true

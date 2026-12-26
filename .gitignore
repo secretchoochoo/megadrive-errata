@@ -1,0 +1,15 @@
+*.pdf
+*.PDF
+*.djvu
+*.epub
+*.doc
+*.docx
+*.ps
+*.chm
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.gif
+__pycache__/

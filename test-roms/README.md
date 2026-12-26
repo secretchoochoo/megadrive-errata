@@ -1,0 +1,106 @@
+# Submitting a test ROM
+
+Many notes stop at `manual`, `community` or `emulator` evidence because no small test ROM checks the exact behaviour. This guide says how to write one, how to add it here, and how to report a run of it. [TEST-ROMS.md](../TEST-ROMS.md) lists third-party test ROMs that are linked from notes; this folder holds test ROMs contributed to this repository.
+
+The example ROM in [`cpu-68000-move-byte-to-an-illegal/`](cpu-68000-move-byte-to-an-illegal/) follows every rule below and doubles as the template: copy the folder and change it.
+
+## What makes a good test ROM
+
+- **One behaviour per ROM.** It answers one question from one note. If it needs "and also", it is two ROMs.
+- **A visible result for every possible answer.** Decide the answers before writing the code: the manual's answer, each other answer that a source or emulator gives, and "did not finish". Give each its own result. The suggested display is the backdrop colour, with the whole palette set to it so nothing on screen hides it:
+
+  | Colour | CRAM value | Meaning |
+  | --- | --- | --- |
+  | Green | $00E0 | Matches the manual. |
+  | Red | $000E | Differs from the manual (the main other answer). |
+  | Yellow | $00EE | A third answer, for example a different exception. |
+  | Blue | $0E00 | Set first, so it stays if the test does not finish. |
+
+  More answers can use more colours, or a font. A ROM that draws text needs its own font, written by the contributor.
+- **A machine-readable result.** Write the result to work RAM (or to SRAM, which a flash cart can save) as well, so a script, an emulator debugger or a cart menu can read it. The example writes a block at $FF0000 that starts with 'ERRT', then a result code and the raw values it measured.
+- **An automatic pass or fail where possible.** The ROM compares the result with the manual itself, rather than leaving a number for the reader to judge. Record the raw value too, so a reader who doubts the comparison can check it.
+- **Deterministic.** No dependence on uninitialised RAM or VRAM, on reset timing, or on controller input unless the question is about those. A timing test repeats the measured code enough times to beat the counter's granularity, and subtracts a control loop.
+- **Small and self-contained.** Handle TMSS (write 'SEGA' to $A14000 when the low four bits of the version register at $A10001 are not zero), set only the VDP registers the test needs, and give every exception vector a handler, so a stray exception shows a result instead of a crash.
+
+## Rules
+
+- **Your own code, under MIT.** Every source file starts with `SPDX-License-Identifier: MIT` (see the licence table in the [README](../README.md#licence)). Sign off every commit, as in [CONTRIBUTING.md](../CONTRIBUTING.md#licensing-of-contributions).
+- **Nothing copied.** No BIOS, no code or data from a commercial ROM (game code, graphics, music, fonts), no official SDK code, and no emulator source. Write the ROM from the official manuals and public documentation, and cite the manual pages it tests in its README.
+- **Source only.** Do not commit the built ROM. Add a `.gitignore` for build outputs; anyone can rebuild it with the build script.
+
+## Toolchains
+
+Any free toolchain that builds reproducibly is accepted. Two common choices:
+
+- **GNU binutils for m68k** (`m68k-elf-as`, `m68k-elf-ld`, `m68k-elf-objcopy`): plain 68000 assembly with no runtime library. The example uses this.
+- **[SGDK](https://github.com/Stephane-D/SGDK)** (MIT): C with a library for the VDP, controllers and sound. Name the SGDK release or commit in the ROM's README.
+
+Whatever the toolchain, the build must be reproducible:
+
+- a build script (`build.sh`) that runs every step, with fixed flags, and no timestamps, dates or build paths in the output;
+- the toolchain name and version in the README;
+- the SHA-256 of the output in the README, checked by building twice and getting the same hash.
+
+A result report names the hash of the ROM that was run, so it can be matched to the source.
+
+## Layout
+
+One folder per ROM, named after the id of the note it tests:
+
+```
+test-roms/<note-id>/
+  README.md     question, manual cite, what the ROM does, expected result for each answer,
+                build steps, expected SHA-256, results table
+  main.s        source (any number of files)
+  build.sh      reproducible build
+  .gitignore    build outputs
+```
+
+- The note must exist. If the behaviour has no note yet, propose the note first (see [CONTRIBUTING.md](../CONTRIBUTING.md#step-by-step)), in the same pull request or an earlier one.
+- Keep `README.md` as the only markdown file in the folder. `tools/check_notes.py` reads every other `.md` file two folders deep as a note.
+- A second ROM for the same note goes in `test-roms/<note-id>-<short-name>/`.
+
+## Reporting results
+
+Add a row to the results table in the ROM's README, by pull request. Columns:
+
+| Column | Contents |
+| --- | --- |
+| Console model and revision | For example Model 1 VA6, Model 2 VA4, Nomad, a clone by name. Blank for an emulator run. |
+| Region | NTSC-J, NTSC-U or PAL, and the console's region setting if it was changed. |
+| Cart | The flash cart or development cart used, and its firmware version. |
+| Emulator and version | The emulator and its version or commit, for an emulator run. Blank for a console run. |
+| ROM SHA-256 (first 8) | The first eight hex digits of the hash of the ROM that was run. |
+| Result | The colour and the result code. |
+| Recorded values | One column per raw value the ROM records; the example has a Stacked PC column. |
+| Date | The date of the run, ISO format. |
+| Reported by | A GitHub user name, or a link to the issue or comment with the report. |
+
+What each kind of run is evidence for:
+
+- **An emulator run is evidence about that emulator only.** It shows whether the emulator matches the ROM's expectation; it does not raise a note's grade, because the emulator may be wrong in the same way as the manual. A disagreement between an emulator and a console result is worth a note of its own.
+- **A run on a real console** is the published result that the `test-rom` level needs (see the evidence levels in the [README](../README.md#evidence-levels)). Give the details listed in [CONTRIBUTING.md](../CONTRIBUTING.md#reporting-a-hardware-measurement): console model and revision, region, chip revisions if known, and whether the run was repeated or other consoles agree. Passing `tools/check_notes.py` alone does not establish the `test-rom` grade: the checker cannot tell whether a linked result records a console run, so a reviewer confirms the run details (console model, region, cart) in the linked report.
+- **The `hardware` level** is for a direct measurement on a real console, such as a logic analyser or oscilloscope capture, described as in [CONTRIBUTING.md](../CONTRIBUTING.md#reporting-a-hardware-measurement).
+
+After a console result is merged, the note can be raised to `test-rom` with two rows in `evidence.tsv` (and the matching bullets in the note's `## Evidence` section), both pinned to a commit of this repository that contains the result:
+
+| Row | `evidence_type` | `source_kind` | `target` |
+| --- | --- | --- | --- |
+| The ROM | `test-rom` | `test-rom` | the test's source lines: `.../blob/<commit>/test-roms/<note-id>/main.s#Ln-Lm` |
+| The result | `test-rom` | `test-rom-result` | the results row: `.../blob/<commit>/test-roms/<note-id>/README.md#Ln`, or a GitHub issue comment |
+
+`tools/check_notes.py` requires both rows for a `test-rom` grade and the same `project` value on both. The note's bullet for the ROM is `- Test ROM: [<project>, <test name>](<target>)`, and the result row's `note` column ends with `Covers: <test name>`. For the example ROM that could be project `megadrive-errata test ROM`, bullet text `megadrive-errata test ROM, MOVE.B D0,A0` and `Covers: MOVE.B D0,A0`. If the console result differs from the manual, the note's `agreement` can become `manual-wrong`, with the manual's wording kept and cited. The reviewer checks that the ROM at that commit builds to the hash in the results row.
+
+## AI-assisted contributions
+
+Notes and test ROMs may be drafted with AI tools, as the notes in this repository are. The rules do not change: every claim needs a cited source, every ROM needs a reproducible build, and every result needs a run that someone actually did and reported. A result is never written from what a model predicts a console would do. Tools that read this repository should use its machine-readable files rather than the prose: the note frontmatter (`id`, `evidence`, `agreement`), `evidence.tsv` (one row per evidence item, with its `source_kind` and pinned `target`) and `inventory.tsv` (the cited documents). `tools/check_notes.py` documents and checks the rules those files follow.
+
+## Checklist for a new ROM
+
+- [ ] The folder is `test-roms/<note-id>/` and the note exists.
+- [ ] Every source file has an MIT SPDX header; nothing is copied from a BIOS, a commercial ROM, an official SDK or an emulator.
+- [ ] Each possible answer, and "did not finish", has its own colour or message, and the result is also in work RAM or SRAM.
+- [ ] TMSS is handled and every exception vector has a handler.
+- [ ] `build.sh` builds it; two builds give the SHA-256 written in the README, with the toolchain version.
+- [ ] The README cites the manual pages, says what each result means, and has an empty results table.
+- [ ] The built ROM is not committed, and `python3 tools/check_notes.py` passes.

@@ -1,0 +1,42 @@
+name: Correct an existing note
+description: A note has a wrong claim, page number, link or grade.
+labels: ["correction"]
+body:
+  - type: input
+    id: note
+    attributes:
+      label: Note
+      description: The note id or path, for example sound/ym2612-dac-registers.md.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong
+    validations:
+      required: true
+  - type: textarea
+    id: right
+    attributes:
+      label: What it should say
+    validations:
+      required: true
+  - type: input
+    id: document
+    attributes:
+      label: Document and page, if the citation is wrong
+      description: The file as listed in inventory.tsv and the page.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence links
+      description: One per line. GitHub links must be pinned (blob, full 40-character SHA, line range).
+    validations:
+      required: true
+  - type: checkboxes
+    id: licence
+    attributes:
+      label: Licence
+      options:
+        - label: I agree that what I submit may be used under CC BY 4.0 (prose) and CC0 1.0 (data), and I have the right to submit it.
+          required: true

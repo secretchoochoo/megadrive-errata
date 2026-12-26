@@ -1,0 +1,49 @@
+name: Add or upgrade evidence
+description: A pinned emulator line, a test ROM result or a hardware measurement for an existing note.
+labels: ["evidence"]
+body:
+  - type: input
+    id: note
+    attributes:
+      label: Note
+      description: The note id or path.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of evidence
+      options:
+        - Emulator source
+        - Die-derived emulator source (Nuked-MD, Nuked-OPN2)
+        - Test ROM
+        - Hardware measurement
+        - Community reference
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Pinned links
+      description: GitHub links must be blob, full 40-character SHA, line range. For a test ROM, link its source pinned to a commit.
+    validations:
+      required: true
+  - type: textarea
+    id: shows
+    attributes:
+      label: What the evidence shows
+      description: In your own words. Say whether it agrees with the manual.
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: For a hardware measurement
+      description: Console model and revision, region, chip revisions if known, how it was measured, the result, and whether other consoles agree.
+  - type: checkboxes
+    id: licence
+    attributes:
+      label: Licence
+      options:
+        - label: I agree that what I submit may be used under CC BY 4.0 (prose) and CC0 1.0 (data), and I have the right to submit it.
+          required: true
