@@ -2,8 +2,8 @@
 
 Checklist for the maintainer. None of this is done yet.
 
-- [ ] **Scrub the history.** Merge commits and branch names show account and branch names. At release time, squash the work into a fresh repository (or rewrite history), then check `git log --all` for names, emails and branch names that should not be public. Do not do this before release.
-- [ ] **Search for project-identifying terms.** Grep the tree and the full history for names of other projects, employers, internal hostnames and tracker keys, and for anything that points at the project the notes were first written for. Fix or remove each hit.
+- [ ] **Scrub the history.** Merge commits and branch names show account and branch names. At release time, squash the work into a fresh repository, then check `git log --all` for names, emails and branch names that should not be public. Do not do this before release.
+- [ ] **Search for project-identifying terms.** Grep the tree and the full history for names of other projects, employers, internal hostnames and tracker keys, and for links to or names of private repositories. Fix or remove each hit.
 - [ ] **Confirm the licences.** `LICENSE` (CC BY 4.0, note prose), `LICENSE-data` (CC0 1.0, `.tsv`, frontmatter, `INVENTORY.md`, `templates/note.md`) and `LICENSE-code` (MIT, `tools/`, scripts and test ROMs) are the intended choice, and the README Licence table states which covers what.
 - [ ] **Licence before contributions.** Confirm a licence is chosen and a contribution statement is in the README before accepting any outside issue or pull request.
 - [ ] **No documents.** Confirm no PDF, scan, image or document excerpt is in the tree or the history (`.gitignore` refuses the formats; check history too). `inventory.tsv` holds metadata only.
