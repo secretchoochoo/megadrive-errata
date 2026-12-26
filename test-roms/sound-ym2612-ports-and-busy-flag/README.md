@@ -75,11 +75,21 @@ The script writes `build/rom.bin` (8 KiB, header checksum filled in) and prints 
 
 Another binutils version may encode the same source differently; report the version with your result. `build/` is not committed.
 
+## Run it on hardware
+
+Build the ROM (or take a build whose SHA-256 matches the one above), write it to a flash cart and power the console on. Look for the screen colour and, if the cart or a debugger can show work RAM, the result code at $FF0004 and the bytes at $FF000B to $FF0011. Green (code 1) would match the manual; red (code 2) and yellow (code 3) are the two emulator answers. Name the console model and revision exactly (for example Model 1 VA6, Model 2 VA1): the note expects consoles with a discrete YM2612 and those with an integrated chip to differ, so one console answers for its own revision only. Blue means the test did not finish; magenta means a 68000 exception.
+
+To report a run, add a row to the results table below by pull request, or open an issue with the [Add or upgrade evidence](https://github.com/secretchoochoo/megadrive-errata/issues/new?template=evidence-upgrade.yml) form. Give the console model and revision, region, cart and firmware, the first eight digits of the ROM's SHA-256, the colour and code, and the recorded values, as the [guide](../README.md#reporting-results) lists.
+
 ## Results
 
-Add a row for each run, with a pull request. A run in an emulator shows only whether that emulator matches one of the answers; it does not change the note's grade. Only a run on a real console can raise the note to `test-rom`. Give the console model and revision: the note expects the answer to differ between consoles with a discrete YM2612 and those with an integrated chip. See the [guide](../README.md#reporting-results).
+The two emulators disagree. BlastEm 1.0.0 with its default model (md1va3, a discrete YM2612) gives yellow, code 3: addresses 1 to 3 repeat the last address 0 status. MAME 0.289 (`genesis`, a YM2612 device) gives red, code 2: addresses 1 to 3 read 0. Neither run used an integrated-chip setting. Not yet confirmed on hardware.
+
+The rows below are emulator runs. An emulator row shows only what that emulator does; it is not evidence about a console and does not change the note's grade. Only a run on a real console can raise the note to `test-rom`. Add a row for each run, with a pull request.
 
 | Console model and revision | Region | Cart | Emulator and version | ROM SHA-256 (first 8) | Result | Phase A ($0B-$0D) | Phase B ($0F-$11) | Date | Reported by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | BlastEm 1.0.0, default model (md1va3) | 4d6f7210 | Yellow, code 3 | 01 01 01 | 01 01 01 | 2026-12-26 | secretchoochoo |
+| | | | MAME 0.289, `genesis` | 4d6f7210 | Red, code 2 | 00 00 00 | 00 00 00 | 2026-12-26 | secretchoochoo |
 
-No results yet.
+No console results yet.
