@@ -204,6 +204,152 @@ def is_readme(url):
 URL_IN_TEXT = re.compile(r"(?:https?:)?//[\w-]+(?:\.[\w-]+)+[^\s)<>\]`'\"]*", re.I)
 
 
+def strip_spans(line):
+    """(line with every inline code span that holds a URL and no link syntax
+    emptied, whether a backtick run in the line has no closer). A span opens on
+    a run of backticks not escaped by a backslash and closes on the next run of
+    exactly the same length (CommonMark). A span whose text holds a bracket,
+    parenthesis, angle bracket or quote is kept: if the pairing were ever
+    wrong (a backtick inside a link's destination or title), the text between
+    the backticks would hold that link's syntax, so it is never blanked."""
+    out, i, n, unmatched = [], 0, len(line), False
+    while i < n:
+        c = line[i]
+        if c == "\\" and i + 1 < n:
+            out.append(line[i:i + 2])
+            i += 2
+        elif c == "`":
+            j = i
+            while j < n and line[j] == "`":
+                j += 1
+            k, close = j, None
+            while k < n:
+                if line[k] == "`":
+                    m = k
+                    while m < n and line[m] == "`":
+                        m += 1
+                    if m - k == j - i:
+                        close = m
+                        break
+                    k = m
+                else:
+                    k += 1
+            if close is None:
+                unmatched = True
+                out.append(line[i:j])
+                i = j
+            else:
+                span = line[i:close]
+                inner = span[j - i:len(span) - (j - i)]
+                plain = URL_IN_TEXT.search(inner) and not LINK_SYNTAX.search(inner)
+                out.append("``" if plain else span)
+                i = close
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out), unmatched
+
+
+LINK_SYNTAX = re.compile(r"[\[\]()<>\"']")
+FENCE_LIKE = re.compile(r"^\s*(`{3,}|~{3,})")
+FENCE = re.compile(r"^(`{3,}|~{3,})")
+# A line that may hold HTML or an autolink: inside an HTML block neither fences
+# nor code spans are read, so no code is stripped from such a text at all.
+HTML_LIKE = re.compile(r"<[A-Za-z/!?]")
+# A link reference definition holding a backtick: its destination and title
+# are not read for code spans.
+REFDEF_TICK = re.compile(r"^ {0,3}\[[^\]]+\]:.*`")
+def link_tick(line):
+    """True when a backtick may sit in an inline link's destination or title,
+    where it does not open a code span: for each '](' the destination (<...>
+    or a run with balanced parentheses) and an optional quoted or bracketed
+    title are read as in CommonMark; a backtick in either counts, and so does
+    a link that does not close on its own line (its destination or title may
+    continue on the next line, where this per-line reading cannot follow it)."""
+    for m in re.finditer(r"\]\(", line):
+        i, n = m.end(), len(line)
+        while i < n and line[i] in " \t":
+            i += 1
+        start = i
+        if i < n and line[i] == "<":
+            j = line.find(">", i)
+            if j < 0:
+                return "`" in line[start:]
+            i = j + 1
+        else:
+            depth = 0
+            while i < n and line[i] not in " \t":
+                if line[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if line[i] == "(":
+                    depth += 1
+                elif line[i] == ")":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                i += 1
+        if "`" in line[start:i]:
+            return True
+        while i < n and line[i] in " \t":
+            i += 1
+        if i < n and line[i] in "\"'(":
+            close = ")" if line[i] == "(" else line[i]
+            j = line.find(close, i + 1)
+            if j < 0:
+                return "`" in line[i:]
+            if "`" in line[i:j]:
+                return True
+            i = j + 1
+            while i < n and line[i] in " \t":
+                i += 1
+        if i >= n or line[i] != ")":
+            return True
+    return False
+
+
+def strip_code(text):
+    """text with code blanked where Markdown's reading is certain, keeping the
+    line count: a URL shown as code is not a link, so the Evidence pairing must
+    not count it. Anything less certain is left as it is, so an unusual layout
+    can only make a note fail, never hide a link.
+
+    Fenced code is blanked only when every fence-like line in the text starts
+    at the left margin: such a line always opens a fence at top level, which
+    closes on a later line of the same character, at least as long, indented
+    at most three spaces and followed only by spaces or tabs, or else runs to
+    the end of the text. A backtick
+    opener whose info string holds a backtick is not a fence.
+
+    Code spans are matched within one line, and only when no remaining line has
+    an unmatched backtick run (so no span can cross a line end) and no line
+    is a link reference definition holding a backtick or has a backtick after
+    an inline link's '](' (a destination or title). If any line may hold
+    HTML or an autolink ('<' then a letter, '/', '!' or '?'), nothing is
+    stripped: inside an HTML block neither fences nor spans are read."""
+    lines = text.split("\n")
+    out = list(lines)
+    if any(HTML_LIKE.search(line) for line in lines):
+        return text
+    if all(FENCE.match(line) for line in lines if FENCE_LIKE.match(line)):
+        i = 0
+        while i < len(lines):
+            m = FENCE.match(lines[i])
+            if m and not (m.group(1)[0] == "`" and "`" in lines[i][m.end():]):
+                mark = m.group(1)
+                close = re.compile(r"^ {0,3}%s{%d,}[ \t]*$" % (re.escape(mark[0]), len(mark)))
+                j = next((k for k in range(i + 1, len(lines)) if close.match(lines[k])), None)
+                stop = len(lines) if j is None else j + 1
+                out[i:stop] = [""] * (stop - i)
+                i = stop
+                continue
+            i += 1
+    stripped = [strip_spans(line) for line in out]
+    if not any(u for _, u in stripped) and not any(REFDEF_TICK.search(line) or link_tick(line) for line in out):
+        out = [t for t, _ in stripped]
+    return "\n".join(out)
+
+
 def body_urls(text):
     """Every http(s) or protocol-relative (//host/...) URL in text: markdown
     targets, autolinks and bare URLs, with trailing sentence punctuation removed."""
@@ -486,6 +632,8 @@ def check_note(text, inv_files, rows, same_doc=(), path_id=None):
     # so '//github.com', 'GITHUB.COM' and 'https://github.com' are one spelling.
     mine = [dict(r, target=normalize_url(r["target"] or "")) for r in rows if r["id"] == nid]
     esec = section(body, "Evidence")
+    if esec is not None:
+        esec = strip_code(esec)
     urls = [normalize_url(u) for u in body_urls(esec)] if esec else []
     kind_of = {r["target"]: r.get("source_kind") for r in mine}
     project_of = {r["target"]: r.get("project") for r in mine}
@@ -901,6 +1049,38 @@ def self_test():
         ("two evidence links in one bullet", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, ") and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
         ("second evidence link on a continuation line", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, "). text.\n  and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
         ("evidence link in a paragraph, not a bullet", (good.replace("- Emulator: [Emu Two](%s). text." % u2, "See [Emu Two](%s)." % u2).replace(". text.\nSee", ". text.\n\nSee"), two), (E_OUTSIDE,)),
+        ("URL in a code span inside an Evidence bullet", (good.replace(". text.\n", ". text, as `https://example.org/x` shows.\n", 1), two), None),
+        ("URL in a fenced block after the Evidence bullets", (good + "\n```\nsee https://example.org/y\n```\n", two), None),
+        ("four-space-indented backticks do not open a fence", (good + "\n    ```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
+        ("indented unclosed fence does not hide a following link", (good + "\n  ```\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
+        ("URL in an unclosed fence at the left margin", (good + "\n```\nsee https://example.org/y\n", two), None),
+        ("tilde fence closed by backticks does not hide a link", (good + "\n~~~\n```\nsee https://example.org/y\n~~~\n- Emulatr: [Emu Three](%s). text.\n" % u4, two), (E_LINKS,)),
+        ("backtick opener with a backtick in its info string is not a fence", (good + "\n```a`b\n- Emulatr: [Emu Three](%s). text.\n```\n" % u4, two), (E_LINKS,)),
+        ("link between two double-backtick spans holding single backticks", (good.replace(". text.\n", ". text ``foo`bar`` [extra](https://example.org/extra) ``baz`qux``.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("escaped backtick does not open a code span", (good.replace(". text.\n", ". text \\`a [extra](https://example.org/extra) `.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("URL in a double-backtick code span", (good.replace(". text.\n", ". text, as ``https://example.org/x`` shows.\n", 1), two), None),
+        ("unsupported: a code span over two lines is not stripped", (good.replace(". text.\n", ". text `see\n  https://example.org/x` here.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("code span cannot run into the next list item", (good.replace(". text.\n", ". text `a.\n- Emulatr: [Emu Three](%s) b`.\n" % u4, 1), two), (E_LINKS,)),
+        ("code span cannot run past a rule line", (good + "\nfoo `a\n---\nsee [x](%s) b`\n" % u4, two), (E_OUTSIDE, E_LINKS)),
+        ("unsupported: an indented fence is not stripped", (good + "\n ```\nsee https://example.org/y\n", two), (E_OUTSIDE, E_LINKS)),
+        ("fence in a list item ends with the item", (good + "  ```\n- Emulatr: [Emu Three](%s). text.\n```\n" % u4, two), (E_LINKS,)),
+        ("fence in a list item is not closed from the next item", (good + "  ```\n- Emulatr: [Emu Three](%s). text.\n  ```\n" % u4, two), (E_LINKS,)),
+        ("unsupported: a fence inside a list item is not stripped", (good + "  ```\n  https://example.org/y\n  ```\n", two), (E_TWOLINKS, E_LINKS)),
+        ("unsupported: a lazily continued code span is not stripped", (good + "- Emulator: [Emu Two](%s). see `a\nhttps://example.org/x b`.\n" % u2, [row(u1, "Emu One"), row(u2, "Emu Two"), row(u2, "Emu Two")]), (E_TWOLINKS, E_LINKS)),
+        ("code span cannot join a heading in a list item to the next paragraph", (good + "\n- # head `a\nsee [x](%s) b`\n" % u4, two), (E_FORM, E_LINKS)),
+        ("code span cannot join indented code in a list item to the next paragraph", (good + "\n-      code `a\nsee [x](%s) b`\n" % u4, two), (E_FORM, E_LINKS)),
+        ("nested and sibling items: a fence ends with its own item", (good + "\n- a\n    - b\n- c\n  ```\n- d [x](%s)\n" % u4, two), (E_FORM, E_LINKS)),
+        ("tab in a list marker gap: no fence is stripped", (good + "\n-\tc\n  ```\n  https://example.org/y\n", two), (E_OUTSIDE, E_LINKS)),
+        ("tab after a list marker: a code span cannot run into that item", (good.replace(". text.\n", ". text `a.\n-\tEmulatr: [Emu Three](%s) b`.\n" % u4, 1), two), (E_TWOLINKS, E_LINKS)),
+        ("code span cannot run into a deeply indented nested item", (good.replace(". text.\n", ". text `a\n    - [Extra](https://example.org/extra) b`\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("indented fence after a closed list does not make its closer an opener", (good + "\nparagraph\n\n  ```\ncode\n```\n- Community: [Extra](https://example.org/extra).\n", two), (E_LINKS,)),
+        ("fence line inside an HTML block does not hide a later link", (good + "\n<div>\n```\n</div>\n\n- Community: [Extra](https://example.org/extra)\n```\n```\n", two), (E_LINKS,)),
+        ("backtick in a link destination does not open a code span", (good.replace(". text.\n", ". text [local](foo`bar) [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("non-breaking space after a fence is not a closer", (good + "\n~~~\ncode\n~~~\u00a0\n~~~\n- Community: [Extra](https://example.org/extra).\n", two), (E_LINKS,)),
+        ("link destination starting on the next line keeps a later link", (good.replace(". text.\n", ". text [local](\n  foo`bar) [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("escaped quote in a link title keeps a later link", (good.replace(". text.\n", ". text [local](foo \"a\\\") `b\") [Extra](https://example.org/extra) ` end.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("code span holding link syntax is not stripped", (good.replace(". text.\n", ". text `see (https://example.org/x)`.\n", 1), two), (E_TWOLINKS, E_LINKS)),
+        ("backticks in a destination on the next line are not stripped", (good + "- Emulator: [Emu Two](%s). see [x](\nhttps://example.org/a`https://example.org/b`c).\n" % u2, two), (E_TWOLINKS, E_LINKS)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
@@ -1016,6 +1196,8 @@ def self_test():
         ("tsv quote: extra TSV without a quote passes", bool(quote_failures({"renamed-table.tsv": "a\tb\n"})), False),
         ("tsv quote: every real *.tsv is discovered", bool({"inventory.tsv", "evidence.tsv"} - {os.path.basename(x) for x in all_tsvs()}), False),
         ("tsv quote: available.tsv without one", bool(quote_problems("title\tx\nplain\ty\n")), False),
+        ("strip code: backticks in a destination on the next line are kept", strip_code("- E: [x](\nhttps://e.org/a`https://e.org/b`c).") != "- E: [x](\nhttps://e.org/a`https://e.org/b`c).", False),
+        ("strip code: a plain URL in a one-line code span is stripped", "https://e.org/b" in strip_code("- E: [x](https://e.org/a) see `https://e.org/b`."), False),
         ("inventory tsv: good header and widths", bool(tsv_problems("\t".join(INVENTORY_COLS) + "\n" + "\t".join("x" for _ in INVENTORY_COLS) + "\n", INVENTORY_COLS)), False),
         ("inventory tsv: extra column in header", bool(tsv_problems("\t".join(INVENTORY_COLS + ["extra"]) + "\n", INVENTORY_COLS)), True),
         ("inventory tsv: missing column in header", bool(tsv_problems("\t".join(INVENTORY_COLS[:-1]) + "\n", INVENTORY_COLS)), True),
