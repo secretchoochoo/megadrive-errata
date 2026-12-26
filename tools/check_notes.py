@@ -398,18 +398,33 @@ def evidence_bullet_problems(esec, mine):
     result bullet names it anywhere after the label (its link text names the
     report), any other bullet names it in the link text (names_project)."""
     errs, parsed = [], []
+    items, cur = [], None
     for line in esec.split("\n"):
-        if not line.startswith("- ") or not body_urls(line):
+        if line.startswith("- "):
+            cur = [line]
+            items.append(cur)
+        elif not line.strip():
+            cur = None
+        elif cur is not None:
+            cur.append(line.strip())
+        elif body_urls(line):
+            errs.append("Evidence link outside a bullet; give each evidence item its own bullet: %s" % line.strip()[:60])
+    for item in items:
+        whole = " ".join(item)
+        urls = body_urls(whole)
+        if not urls:
             continue
-        if len(body_urls(line)) > 1:
-            errs.append("Evidence bullet holds more than one link; give each evidence item its own bullet: %s" % line[:60])
+        if len(urls) > 1:
+            errs.append("Evidence bullet holds more than one link; give each evidence item its own bullet: %s" % whole[:60])
             continue
-        m = EVIDENCE_BULLET.match(line)
+        m = EVIDENCE_BULLET.match(whole)
         if not m:
-            errs.append("Evidence bullet with a link must have the form '- <Label>: [<text>](<link>)': %s" % line[:60])
+            errs.append("Evidence bullet with a link must have the form '- <Label>: [<text>](<link>)': %s" % whole[:60])
             continue
         parsed.append((m.group(1), m.group(2), normalize_url(m.group(3)), m.group(4)))
     if [p[2] for p in parsed] != [r["target"] for r in mine]:
+        if not errs and [normalize_url(u) for u in body_urls(esec)] == [r["target"] for r in mine]:
+            errs.append("Evidence bullets do not pair one-to-one with their evidence.tsv rows")
         return errs
     for (label, text, url, rest), r in zip(parsed, mine):
         base = re.sub(r"\s*\([^)]*\)$", "", label).strip()
@@ -796,6 +811,7 @@ def self_test():
     E_DUPKEY = "appears more than once in the frontmatter"
     E_MERGE = "uses a YAML merge key"
     E_TWOLINKS = "holds more than one link"
+    E_OUTSIDE = "Evidence link outside a bullet"
     E_LABEL = "is paired with an evidence.tsv row of source_kind"
     E_LABELNAME = "is not one of"
     E_PROJECT = "does not name its row's project"
@@ -883,6 +899,8 @@ def self_test():
         ("Test ROM bullet naming its project, but not first", tr([tr_src, dict(tr_src, label="t2 of Test ROM", target=u2), tr_res]), (E_PROJECT,)),
         ("Test ROM result bullet naming its project after the link", (tr([tr_src, dict(tr_res, label="issue 5, run report")])[0].replace("](%s). text." % ic, "](%s). Test ROM run on a Model 2." % ic), [tr_src, dict(tr_res, label="issue 5, run report")]), None),
         ("two evidence links in one bullet", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, ") and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
+        ("second evidence link on a continuation line", (good.replace("). text.\n- Emulator: [Emu Two](%s)" % u2, "). text.\n  and [Emu Two](%s)" % u2), two), (E_TWOLINKS,)),
+        ("evidence link in a paragraph, not a bullet", (good.replace("- Emulator: [Emu Two](%s). text." % u2, "See [Emu Two](%s)." % u2).replace(". text.\nSee", ". text.\n\nSee"), two), (E_OUTSIDE,)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
