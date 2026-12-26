@@ -247,9 +247,12 @@ def strip_spans(line):
 
 FENCE_LIKE = re.compile(r"^\s*(`{3,}|~{3,})")
 FENCE = re.compile(r"^(`{3,}|~{3,})")
-# Lines whose backticks Markdown may not read as code spans: HTML blocks,
-# HTML or autolinks holding a backtick, link reference definitions.
-NOT_SPAN_SAFE = re.compile(r"^ {0,3}<|<[^>]*`|^ {0,3}\[[^\]]+\]:.*`")
+# A line that may hold HTML or an autolink: inside an HTML block neither fences
+# nor code spans are read, so no code is stripped from such a text at all.
+HTML_LIKE = re.compile(r"<[A-Za-z/!?]")
+# A link reference definition holding a backtick: its destination and title
+# are not read for code spans.
+REFDEF_TICK = re.compile(r"^ {0,3}\[[^\]]+\]:.*`")
 
 
 def strip_code(text):
@@ -266,10 +269,13 @@ def strip_code(text):
 
     Code spans are matched within one line, and only when no remaining line has
     an unmatched backtick run (so no span can cross a line end) and no line
-    holds HTML, an autolink with a backtick or a link reference definition
-    with a backtick."""
+    is a link reference definition holding a backtick. If any line may hold
+    HTML or an autolink ('<' then a letter, '/', '!' or '?'), nothing is
+    stripped: inside an HTML block neither fences nor spans are read."""
     lines = text.split("\n")
     out = list(lines)
+    if any(HTML_LIKE.search(line) for line in lines):
+        return text
     if all(FENCE.match(line) for line in lines if FENCE_LIKE.match(line)):
         i = 0
         while i < len(lines):
@@ -284,7 +290,7 @@ def strip_code(text):
                 continue
             i += 1
     stripped = [strip_spans(line) for line in out]
-    if not any(u for _, u in stripped) and not any(NOT_SPAN_SAFE.search(line) for line in out):
+    if not any(u for _, u in stripped) and not any(REFDEF_TICK.search(line) for line in out):
         out = [t for t, _ in stripped]
     return "\n".join(out)
 
@@ -1013,6 +1019,7 @@ def self_test():
         ("tab after a list marker: a code span cannot run into that item", (good.replace(". text.\n", ". text `a.\n-\tEmulatr: [Emu Three](%s) b`.\n" % u4, 1), two), (E_TWOLINKS, E_LINKS)),
         ("code span cannot run into a deeply indented nested item", (good.replace(". text.\n", ". text `a\n    - [Extra](https://example.org/extra) b`\n", 1), two), (E_TWOLINKS, E_LINKS)),
         ("indented fence after a closed list does not make its closer an opener", (good + "\nparagraph\n\n  ```\ncode\n```\n- Community: [Extra](https://example.org/extra).\n", two), (E_LINKS,)),
+        ("fence line inside an HTML block does not hide a later link", (good + "\n<div>\n```\n</div>\n\n- Community: [Extra](https://example.org/extra)\n```\n```\n", two), (E_LINKS,)),
         ("qualified Test ROM label backing a Covers name", (lambda rws: (tr(rws)[0].replace("- Test ROM: [Test ROM, t1]", "- Test ROM (supporting): [Test ROM, t1]"), rws))([tr_src, tr_res]), None),
         ("Test ROM bullet naming its project in another case", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, label="test rom, t1"), tr_res]), None),
         ("Test ROM bullet naming its project without the parenthesised part", (lambda rws: (tr(rws)[0], rws))([dict(tr_src, project="Test ROM (x)"), dict(tr_res, project="Test ROM (x)")]), None),
