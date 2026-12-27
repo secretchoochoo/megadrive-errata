@@ -24,7 +24,7 @@ Browse `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/` (one fact per file; every `
 
 [TEST-ROMS.md](TEST-ROMS.md) maps public test ROMs to the notes they exercise and says which have a recorded hardware result.
 
-To write a test ROM for a note and report its result, see [Submitting a test ROM](test-roms/README.md); [`test-roms/`](test-roms/) holds the ROMs contributed here, starting with an example.
+To write a test ROM for a note and report its result, see [Submitting a test ROM](test-roms/README.md); [`test-roms/`](test-roms/) holds the ROMs contributed here (five so far, the first of which, `cpu-68000-move-byte-to-an-illegal`, is the template).
 
 [COMMUNITY-SOURCES.md](COMMUNITY-SOURCES.md) lists the community documents checked for evidence (the awesome-megadrive documentation list and SGDK), what was read in each and which notes they support.
 
@@ -39,13 +39,15 @@ A note is a markdown file with five frontmatter fields, then:
 
 ```
 ---
-id: sound-ym2612-dac-registers
-title: YM2612 DAC registers
-area: sound
-evidence: emulator
-agreement: manual-wrong
+id: "sound-ym2612-dac-registers"
+title: "YM2612 DAC registers"
+area: "sound"
+evidence: "emulator"
+agreement: "manual-wrong"
 ---
 ```
+
+The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `area` is free text that the checker does not validate. Notes use `68000` (in `cpu/68000/`), `vdp`, `sound` and `z80-bus`, the same as the folder name. The Scope table below uses the inventory `area` values, which are not the same list.
 
 ### Evidence levels
 
@@ -73,7 +75,7 @@ agreement: manual-wrong
 
 ## Scope
 
-| `area` | Hardware covered | Inventory rows | Fact notes |
+| Inventory `area` | Hardware covered | Inventory rows | Fact notes |
 | --- | --- | --- | --- |
 | `genesis`, `68000`, `z80`, `sound` | Main system, 68000, Z80 and bus, VDP, YM2612 and PSG | 28 | 61 notes in `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/`. |
 | `mega-cd` | Sub-CPU, CD-ROM drive, CDC, CD-DA/DSP, RF5C164 PCM, word RAM, BIOS | 16 | Catalogued for citation only. No notes planned. |
@@ -101,7 +103,7 @@ One row per file, tab-separated, with a header row.
 
 A value that could not be established from the file is `unknown`.
 
-`available.tsv` lists known documents that are not downloaded, with columns `title`, `revision_or_date`, `area`, `segaretro_page`, `fills_gap`.
+`available.tsv` lists known documents that are not downloaded (it is currently empty), with columns `title`, `revision_or_date`, `area`, `segaretro_page`, `fills_gap`.
 
 ## How notes are produced
 

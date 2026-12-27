@@ -13,4 +13,4 @@
 - [ ] Prose is impersonal and covers one fact per note.
 - [ ] I agree that my prose is licensed CC BY 4.0, my data CC0 1.0 and my code and test ROMs MIT, and I have the right to submit it.
 - [ ] Every commit is signed off (DCO), and nothing is copied from a manual.
-- [ ] No tool footers or AI trailers, and no internal process detail (scan output, local branch or machine names, file paths, private issue numbers). The description says what changed, why, and the evidence grade in public terms.
+- [ ] No tool footers or AI trailers. The description says what changed, why, and the evidence grade in public terms.
