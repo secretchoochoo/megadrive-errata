@@ -16,4 +16,4 @@ Unlike VRES, V, H and PWM, a pending CMD interrupt that is masked in the SH-2 in
 
 ## Notes
 
-The other 32X interrupts are in [VRES, V, H and PWM interrupts stay pending while masked](interrupts-stay-pending-while-masked.md). Nothing beyond the manual was found, so agreement is `open`.
+The other 32X interrupts are in [VRES, H and PWM interrupts stay pending while masked](interrupts-stay-pending-while-masked.md). Nothing beyond the manual was found, so agreement is `open`.

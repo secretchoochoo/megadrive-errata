@@ -79,7 +79,7 @@ The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `ar
 | --- | --- | --- | --- |
 | `genesis`, `68000`, `z80`, `sound` | Main system, 68000, Z80 and bus, VDP, YM2612 and PSG | 28 | 64 notes in `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/`. |
 | `mega-cd` | Sub-CPU, CD-ROM drive, CDC, CD-DA/DSP, RF5C164 PCM, word RAM, BIOS | 16 | Catalogued for citation only. No notes planned. |
-| `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 18 | 22 notes in `32x/`, from the 32X Hardware Manual alone so far. For 32X errata see also the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
+| `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 18 | 23 notes in `32x/`. For 32X errata see also the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
 | `tooling` | CTrac and development-kit guides | 11 | Reference only. |
 
 ## Inventory
