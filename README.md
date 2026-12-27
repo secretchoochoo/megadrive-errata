@@ -119,7 +119,7 @@ Contributions are welcome, from a single corrected page number to a hardware mea
 - Kabuto's [Mega Drive hardware notes](https://docs.google.com/document/d/1ST9GbFfPnIjLT5loytFCm3pB0kWQ1Oe34DCBBV8saY8/edit), [SGDK](https://github.com/Stephane-D/SGDK) and the other community documents listed in [COMMUNITY-SOURCES.md](COMMUNITY-SOURCES.md).
 - [SingleStepTests/m68000](https://github.com/SingleStepTests/m68000), per-instruction 68000 test vectors.
 - [Nuked-MD](https://github.com/nukeykt/Nuked-MD) and [Nuked-OPN2](https://github.com/nukeykt/Nuked-OPN2), emulators derived from die photographs.
-- [Genesis Plus GX](https://github.com/ekeeke/Genesis-Plus-GX) and [BlastEm](https://github.com/libretro/blastem), emulators whose source is cited.
+- [Genesis Plus GX](https://github.com/ekeeke/Genesis-Plus-GX), [BlastEm](https://github.com/libretro/blastem) and [Moira](https://github.com/dirkwhoffmann/Moira), emulators whose source is cited.
 - The test ROMs listed in [TEST-ROMS.md](TEST-ROMS.md), among them notaz's testpico, jsgroth's vdp-basic-tests and flamewing's 68k-bcd-verifier, and the people who ran them on hardware.
 - [Sega Retro](https://segaretro.org/), the archive the cited documents come from.
 
