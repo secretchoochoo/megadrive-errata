@@ -8,11 +8,11 @@ agreement: "consistent"
 
 # VDP write FIFO depth
 
-The Software Manual gives the VDP's write FIFO as four entries deep: data port writes from the 68000 queue there until the VDP can commit them to video memory. Two emulators with unrelated code bases both use a four-entry queue. Both also hold the 68000 when a write arrives with all four entries occupied, and release it when the oldest entry has been processed, which frees a slot.
+The Software Manual gives the VDP's write FIFO as four words deep and says that a tight loop of writes during active scan fills it, after which the CPU ends up waiting to write. It lists maximum waits per display mode, which this note does not grade. Two emulators with unrelated code bases both use a four-entry queue. Both also hold the 68000 when a write arrives with all four entries occupied, and release it when the oldest entry has been processed, which frees a slot.
 
 ## Sources
 
-- *Genesis Software Manual (copy #229 scan)* (page footers Rev. 02/19/92 to 02/24/92), printed p.28 (PDF 38). Inventory: `GenesisSoftwareManual.pdf`.
+- *Genesis Software Manual (copy #229 scan)* (page footers Rev. 02/19/92 to 02/24/92), printed p.24 (PDF 34, 'Access timing', page footer Rev. 02/20/92). Inventory: `GenesisSoftwareManual.pdf`.
 
 ## Evidence
 
@@ -27,4 +27,4 @@ The Software Manual gives the VDP's write FIFO as four entries deep: data port w
 
 The FIFO depth is the same in both emulators and in the manual, so the note is graded `consistent`. Genesis Plus GX models the wait by comparing the CPU clock with per-entry read-out times; jgenesis models it by pausing the CPU until a pop lets the parked write enter. The two models give the same observable result (the write completes only after an entry frees) but differ in how the release time is computed.
 
-The manual page was cited as printed p.28 from the issue that requested this note; the wait behaviour on a full FIFO is taken from the emulators and is not claimed for the manual. The word and byte behaviour of entries, such as a VRAM word taking two slots to commit, is not covered here. Both emulators also report the FIFO as full and empty through bits 8 and 9 of the status word; see the status register note.
+The manual page (printed p.24, PDF 34 of this scan) states both the four-word depth and that the CPU waits once the FIFO has filled. It does not say what frees the wait; that detail, and the release when the oldest entry is processed, come from the emulators. The word and byte behaviour of entries, such as a VRAM word taking two slots to commit, is not covered here. The status word reports the FIFO as full and empty through bits 8 and 9; see the status register note.
