@@ -8,7 +8,7 @@ agreement: "consistent"
 
 # VRES, H and PWM interrupts stay pending while masked
 
-When one of the 32X interrupts VRES, H or PWM has been raised and is then masked in the SH-2 interrupt mask register ($20004000) before the CPU takes it, the request is not lost. It keeps being asserted until it is cleared, so it is taken once the mask allows it.
+When one of the 32X interrupts VRES, H or PWM has been raised and is then masked in the SH-2 interrupt mask register ($20004000) before the CPU takes it, the request is not lost: the manual says it continues to be asserted until it is cleared.
 
 ## Sources
 
@@ -28,4 +28,4 @@ When one of the 32X interrupts VRES, H or PWM has been raised and is then masked
 
 The manual lists V with these three. V has its own note, [V interrupt pending while masked](vint-pending-while-masked.md), because emulators disagree on it.
 
-For H and PWM all four emulators keep a request that was raised before it was masked, and a later mask write does not clear it; PicoDrive and jgenesis latch H and PWM only when they occur while enabled, which matches the manual's case. For VRES, PicoDrive latches it without regard to the mask and jgenesis keeps its level asserted until cleared; ares and MAME were not read for VRES. CMD behaves differently; see [CMD interrupt is negated while masked](cmd-interrupt-negated-while-masked.md). Agreement is `consistent`.
+For H and PWM all four emulators retain a request that was raised before it was masked: a later mask write does not clear it, and it is still taken once unmasked. They differ on delivery while masked. PicoDrive, jgenesis and MAME keep the request asserted to the SH-2 while it is masked; ares holds it and delivers it only once the mask bit is set again. The manual's wording reads like the first, but every emulator retains the request, which is the claim this note makes, so ares is not counted as a dissent. PicoDrive and jgenesis latch H and PWM only when they occur while enabled, which matches the manual's case. For VRES, PicoDrive latches it without regard to the mask and jgenesis keeps its level asserted until cleared; ares and MAME were not read for VRES. CMD behaves differently; see [CMD interrupt is negated while masked](cmd-interrupt-negated-while-masked.md). Agreement is `consistent`.
