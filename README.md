@@ -20,7 +20,7 @@ Not a hardware reference. For that, use [Plutiedev](https://www.plutiedev.com/) 
 
 ## Where to start
 
-Browse `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/` (one fact per file; every `.md` file in these folders, at any depth, is a note), [INVENTORY.md](INVENTORY.md) for the cited documents, the evidence tables below, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+Browse `cpu/68000/`, `vdp/`, `sound/`, `z80-bus/` and `32x/` (one fact per file; every `.md` file in these folders, at any depth, is a note), [INVENTORY.md](INVENTORY.md) for the cited documents, the evidence tables below, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
 [TEST-ROMS.md](TEST-ROMS.md) maps public test ROMs to the notes they exercise and says which have a recorded hardware result.
 
@@ -47,7 +47,7 @@ agreement: "manual-wrong"
 ---
 ```
 
-The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `area` is free text that the checker does not validate. Notes use `68000` (in `cpu/68000/`), `vdp`, `sound` and `z80-bus`, the same as the folder name. The Scope table below uses the inventory `area` values, which are not the same list.
+The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `area` is free text that the checker does not validate. Notes use `68000` (in `cpu/68000/`), `vdp`, `sound`, `z80-bus` and `32x`, the same as the folder name. The Scope table below uses the inventory `area` values, which are not the same list.
 
 ### Evidence levels
 
@@ -79,7 +79,7 @@ The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `ar
 | --- | --- | --- | --- |
 | `genesis`, `68000`, `z80`, `sound` | Main system, 68000, Z80 and bus, VDP, YM2612 and PSG | 28 | 64 notes in `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/`. |
 | `mega-cd` | Sub-CPU, CD-ROM drive, CDC, CD-DA/DSP, RF5C164 PCM, word RAM, BIOS | 16 | Catalogued for citation only. No notes planned. |
-| `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 18 | Catalogued for citation only. No notes planned. For 32X errata see the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
+| `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 18 | 22 notes in `32x/`, from the 32X Hardware Manual alone so far. For 32X errata see also the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
 | `tooling` | CTrac and development-kit guides | 11 | Reference only. |
 
 ## Inventory
