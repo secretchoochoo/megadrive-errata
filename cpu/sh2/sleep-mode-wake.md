@@ -1,14 +1,14 @@
 ---
 id: "cpu-sh2-sleep-mode-wake"
-title: "SH7604 sleep mode ends on an interrupt, a DMA address error or a reset"
+title: "SH7604 sleep mode ends on an accepted interrupt"
 area: "sh2"
 evidence: "emulator"
 agreement: "consistent"
 ---
 
-# SH7604 sleep mode ends on an interrupt, a DMA address error or a reset
+# SH7604 sleep mode ends on an accepted interrupt
 
-With the SBY bit of the standby control register (SBYCR) at 0, the SLEEP instruction puts the SH7604 into sleep mode: the CPU stops but keeps its register contents, and the on-chip peripheral modules keep running. Sleep mode ends on an interrupt that the CPU can accept (it then runs interrupt exception handling), on a DMA address error (DMA address error exception handling follows), or on a power-on or manual reset. An interrupt whose level is not above the mask level in SR, or an on-chip peripheral interrupt disabled at its module, does not end sleep mode.
+With the SBY bit of the standby control register (SBYCR) at 0, the SLEEP instruction puts the SH7604 into sleep mode: the CPU stops but keeps its register contents, and the on-chip peripheral modules keep running. Sleep mode ends when the CPU accepts an interrupt, and interrupt exception handling then runs. An interrupt whose level is not above the mask level in SR, or an on-chip peripheral interrupt disabled at its module, does not end sleep mode.
 
 ## Sources
 
@@ -24,4 +24,4 @@ With the SBY bit of the standby control register (SBYCR) at 0, the SLEEP instruc
 
 ## Notes
 
-Sleep mode stops only the CPU, so it is not a halt of the whole chip; with SBY at 1 the same instruction enters standby mode instead, which section 14.4 (same page) describes separately. ares and MAME, two independent SH-2 cores, keep a sleeping CPU on the SLEEP instruction until an interrupt above the SR mask level is accepted. Neither models the wake on a DMA address error, which rests on the manual alone. Agreement is `consistent` for the interrupt case.
+Sleep mode stops only the CPU, so it is not a halt of the whole chip; with SBY at 1 the same instruction enters standby mode instead, which section 14.4 (same page) describes separately. ares and MAME, two independent SH-2 cores, keep a sleeping CPU on the SLEEP instruction until an interrupt above the SR mask level is accepted. Agreement is `consistent`. The same section also lists a DMA address error as ending sleep mode, which has its own note, [A DMA address error ends SH7604 sleep mode](sleep-mode-dma-address-error-wake.md); it lists power-on and manual reset too, which are not graded here.
