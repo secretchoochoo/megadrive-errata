@@ -16,4 +16,4 @@ The 68000-to-SH-2 DREQ length register at $A15110 counts down once per transfer 
 
 ## Notes
 
-Nothing beyond the manual was found, so agreement is `open`. The length is also counted in four-word units; see [DREQ length low bits](dreq-length-four-word-units.md).
+The register's unit is the word, and the value must be a multiple of four; see [DREQ length is a word count in multiples of four](dreq-length-four-word-units.md). Read with that unit, 0 means 65536 words, but the page states the case as 65536 transfers and does not say in words that one transfer moves one word. Nothing beyond the manual was found, so agreement is `open`.
