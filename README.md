@@ -24,7 +24,7 @@ Browse `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/` (one fact per file; every `
 
 [TEST-ROMS.md](TEST-ROMS.md) maps public test ROMs to the notes they exercise and says which have a recorded hardware result.
 
-To write a test ROM for a note and report its result, see [Submitting a test ROM](test-roms/README.md); [`test-roms/`](test-roms/) holds the ROMs contributed here (five so far, the first of which, `cpu-68000-move-byte-to-an-illegal`, is the template).
+To write a test ROM for a note and report its result, see [Submitting a test ROM](test-roms/README.md); [`test-roms/`](test-roms/) holds the ROMs contributed here (eight so far, the first of which, `cpu-68000-move-byte-to-an-illegal`, is the template).
 
 [COMMUNITY-SOURCES.md](COMMUNITY-SOURCES.md) lists the community documents checked for evidence (the awesome-megadrive documentation list and SGDK), what was read in each and which notes they support.
 
