@@ -77,7 +77,7 @@ The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `ar
 
 | Inventory `area` | Hardware covered | Inventory rows | Fact notes |
 | --- | --- | --- | --- |
-| `genesis`, `68000`, `z80`, `sound` | Main system, 68000, Z80 and bus, VDP, YM2612 and PSG | 28 | 61 notes in `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/`. |
+| `genesis`, `68000`, `z80`, `sound` | Main system, 68000, Z80 and bus, VDP, YM2612 and PSG | 28 | 62 notes in `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/`. |
 | `mega-cd` | Sub-CPU, CD-ROM drive, CDC, CD-DA/DSP, RF5C164 PCM, word RAM, BIOS | 16 | Catalogued for citation only. No notes planned. |
 | `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 18 | Catalogued for citation only. No notes planned. For 32X errata see the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
 | `tooling` | CTrac and development-kit guides | 11 | Reference only. |
@@ -119,7 +119,7 @@ Contributions are welcome, from a single corrected page number to a hardware mea
 - Kabuto's [Mega Drive hardware notes](https://docs.google.com/document/d/1ST9GbFfPnIjLT5loytFCm3pB0kWQ1Oe34DCBBV8saY8/edit), [SGDK](https://github.com/Stephane-D/SGDK) and the other community documents listed in [COMMUNITY-SOURCES.md](COMMUNITY-SOURCES.md).
 - [SingleStepTests/m68000](https://github.com/SingleStepTests/m68000), per-instruction 68000 test vectors.
 - [Nuked-MD](https://github.com/nukeykt/Nuked-MD) and [Nuked-OPN2](https://github.com/nukeykt/Nuked-OPN2), emulators derived from die photographs.
-- [Genesis Plus GX](https://github.com/ekeeke/Genesis-Plus-GX) and [BlastEm](https://github.com/libretro/blastem), emulators whose source is cited.
+- [Genesis Plus GX](https://github.com/ekeeke/Genesis-Plus-GX), [BlastEm](https://github.com/libretro/blastem) and [Moira](https://github.com/dirkwhoffmann/Moira), emulators whose source is cited.
 - The test ROMs listed in [TEST-ROMS.md](TEST-ROMS.md), among them notaz's testpico, jsgroth's vdp-basic-tests and flamewing's 68k-bcd-verifier, and the people who ran them on hardware.
 - [Sega Retro](https://segaretro.org/), the archive the cited documents come from.
 
