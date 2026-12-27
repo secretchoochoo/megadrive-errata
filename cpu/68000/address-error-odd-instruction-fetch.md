@@ -2,7 +2,7 @@
 id: "cpu-68000-address-error-odd-instruction-fetch"
 title: "Address error on an odd instruction fetch: vector 3 and a 14-byte frame"
 area: "68000"
-evidence: "emulator"
+evidence: "manual"
 agreement: "conflict"
 ---
 
@@ -37,7 +37,7 @@ A jump, branch, call or return that leaves an odd address in the program counter
 
 ## Notes
 
-Grade basis: two emulators that actually raise the exception on an odd instruction fetch were read, the MAME-derived vectors and Moira, each at a pinned commit. Moira's configuration says its MAME mode exists to match those vectors and its test runner compares against them, so their agreement on the frame is partly by design. Genesis Plus GX agrees on the layout and vector but its fetch check is off, so it does not count for the fetch behaviour itself.
+Grade basis: the grade stays at the manual level until a second emulator that is independent of MAME and actually checks odd instruction fetches is pinned. What each source shows: the MAME-derived vectors show the frame, the vector and the per-instruction values, as one emulator. Moira raises the exception on an odd fetch and agrees with the frame, but its configuration says its MAME mode exists to match those vectors and its test runner compares against them, so its agreement on the frame is partly by design and is not counted as independent; its default mode dissents on DBcc. Genesis Plus GX agrees on the layout and vector, but its instruction-fetch check is off at the pin, so it shows nothing about the fetch behaviour itself.
 
 Scope: instruction fetches only. A data access to an odd address stacks a frame of the same shape, but the instruction/not bit, the program counter and the access address follow different rules and are not covered here.
 
