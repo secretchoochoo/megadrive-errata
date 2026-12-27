@@ -16,11 +16,22 @@ We do not accept uploaded manuals, scans, page images or long quotations, and we
 ## The rules
 
 1. **Evidence ladder.** A note's `evidence` is the highest level reached: `manual`, `manuals-agree`, `community`, `emulator`, `test-rom`, `hardware`. The README table says what each level needs. `manual-wrong` needs `emulator` or higher. Two forks of one emulator are one emulator: the checker catches forks that keep the name, start with it or are on its alias list, and reviewers check for renamed forks it misses.
-2. **Pinned links.** Every GitHub link in a note, frontmatter and protocol-relative `//github.com/...` links included, must be `https://github.com/OWNER/REPO/blob/<full 40-character commit SHA>/PATH#Ln` or `#Ln-Lm`, or an issue comment. Branch names, `tree/` links, short hashes, `raw.githubusercontent.com` and gist links are refused, because they can change under the claim. Other sites (for example Plutiedev) count as `community` evidence only.
+2. **Pinned links.** Every GitHub link in a note, frontmatter and protocol-relative `//github.com/...` links included, must be `https://github.com/OWNER/REPO/blob/<full 40-character commit SHA>/PATH#Ln` or `#Ln-Lm`, or an issue comment (a line anchor is left out only for binary data files). Branch names, `tree/` links, short hashes, `raw.githubusercontent.com` and gist links are refused, because they can change under the claim. Other sites (for example Plutiedev) count as `community` evidence only.
 3. **Cite the manual by file and page.** Name the document as listed in `inventory.tsv` (in a `Sources` bullet, with the file name in backticks) and the printed or PDF page. `Sources` holds only bullets, and every file named in backticks there must be in `inventory.tsv`. If a document is not in `inventory.tsv` yet, add a row for it, with metadata only.
 4. **Short phrases only.** Put facts in your own words. Quote at most a few words, and never copy a table or a paragraph. Never upload a PDF or a page image; `.gitignore` refuses them.
 5. **Impersonal voice.** Write "the manual says", not "I think". No first person.
 6. **One fact per note.** If a note needs "and also", it is two notes.
+
+## What the checker enforces
+
+`python3 tools/check_notes.py` rejects a note that breaks any of these, besides the rules above.
+
+- Each `## Evidence` bullet is paired with the `evidence.tsv` row for the same note in the same position, so the bullets are in the same order as the rows.
+- Each Evidence bullet holds one link.
+- No link in `## Evidence` sits outside a bullet.
+- The `id` equals the note's path without `.md`, with `/` replaced by `-`.
+- A `manual-wrong` note cites a manual page (`p.N`, `page N`, a table or a bulletin number) in its fact paragraph or in `## Notes`.
+- The prose has no first-person words (I, we, my, our, me, us), outside code spans and links.
 
 ## Step by step
 

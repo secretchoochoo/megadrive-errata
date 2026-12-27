@@ -63,7 +63,11 @@ The script writes `build/rom.bin` (8 KiB, header checksum filled in) and prints 
 6eca2289ac4a0da7bd2d320abdba2802398a6bfee741088441868496fab439f5  build/rom.bin
 ```
 
-Another binutils version may encode the same source differently; report the version with your result. `build/` is not committed.
+Known-good builds (the binutils version and the full SHA-256 it gave):
+
+- GNU Binutils 2.47: `6eca2289ac4a0da7bd2d320abdba2802398a6bfee741088441868496fab439f5`
+
+Another binutils version may encode the same source differently. If your hash matches no known-good line, follow [the guide's steps](../README.md#toolchain-version-and-the-expected-hash): build twice, and add a known-good line for your version in the pull request that adds your result. A results row's ROM SHA-256 must match a known-good line. Installing the toolchain is covered in [the guide](../README.md#installing-the-gnu-binutils-toolchain). `build/` is not committed.
 
 ## Results
 
