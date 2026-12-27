@@ -16,4 +16,4 @@ During a 32X VDP fill, address bits A16 to A9 of the auto fill start address ($A
 
 ## Notes
 
-Open question: the manual does not say whether a fill that crosses a 256-word boundary wraps within its block or carries into A9. Nothing beyond the manual was found, so agreement is `open`.
+Because A16 to A9 are held, a fill longer than the words left before the end of its 256-word block would wrap to the start of the same block. The page does not describe that case in words. Nothing beyond the manual was found, so agreement is `open`.
