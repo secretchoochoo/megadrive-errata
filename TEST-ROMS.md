@@ -44,8 +44,11 @@ The ROMs in [`test-roms/`](test-roms/) were written for this repository. None ha
 
 | Test ROM | Note | Emulator results | Hardware result |
 | --- | --- | --- | --- |
+| [`cpu-68000-divu-divs-maximum-cycles`](test-roms/cpu-68000-divu-divs-maximum-cycles/README.md) | [DIVU and DIVS timing](cpu/68000/divu-divs-maximum-cycles.md) | BlastEm and MAME agree (the time depends on the operands). | None. |
+| [`cpu-68000-illegal-instruction-exception-cycles`](test-roms/cpu-68000-illegal-instruction-exception-cycles/README.md) | [Illegal instruction exception processing takes 34 clock periods](cpu/68000/illegal-instruction-exception-cycles.md) | BlastEm and MAME agree (TRAP and ILLEGAL take the same time). | None. |
 | [`cpu-68000-move-byte-to-an-illegal`](test-roms/cpu-68000-move-byte-to-an-illegal/README.md) | [MOVE.B to an address register is illegal](cpu/68000/move-byte-to-an-illegal.md) | None recorded. | None. |
 | [`sound-ym2612-ports-and-busy-flag`](test-roms/sound-ym2612-ports-and-busy-flag/README.md) | [YM2612 ports and busy flag](sound/ym2612-ports-and-busy-flag.md) | BlastEm and MAME disagree. | None. |
+| [`vdp-dma-bytes-per-blanked-h40-line`](test-roms/vdp-dma-bytes-per-blanked-h40-line/README.md) | [Memory-to-VRAM DMA bytes on a blanked 40-cell line](vdp/dma-bytes-per-blanked-h40-line.md) | BlastEm gives 204 bytes per line; MAME does not hold the 68000 during the DMA, so no rate can be read. | None. |
 | [`vdp-vram-cram-vsram-access-word-or-long`](test-roms/vdp-vram-cram-vsram-access-word-or-long/README.md) | [VRAM, CRAM and VSRAM accesses are word or long only](vdp/vram-cram-vsram-access-word-or-long.md) | BlastEm and MAME agree (byte writes stored as words). | None. |
 | [`vdp-vsram-entry-width`](test-roms/vdp-vsram-entry-width/README.md) | [VSRAM entries are 11 bits wide](vdp/vsram-entry-width.md) | BlastEm and MAME disagree. | None. |
 | [`z80-bus-z80-bank-register-serial-write`](test-roms/z80-bus-z80-bank-register-serial-write/README.md) | [Z80 bank register serial write](z80-bus/z80-bank-register-serial-write.md) | BlastEm and MAME agree (the first write set A15). | None. |

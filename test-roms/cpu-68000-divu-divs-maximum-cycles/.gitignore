@@ -1,0 +1,2 @@
+# Build outputs are not committed; build.sh recreates them.
+build/
