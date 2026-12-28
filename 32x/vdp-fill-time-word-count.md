@@ -23,4 +23,4 @@ The 32X manual gives the auto fill execution time as 7 + 3 x length cycles. The 
 
 ## Notes
 
-ares and jgenesis both read length as the word count (register value + 1) and count SH-2 clock cycles, so a fill of one word takes 10 cycles in both. With the two in agreement and the manual not contradicted, agreement is `consistent`; the reading is still an emulator choice, not a hardware measurement. The fill address pattern is in [32X VDP fill increments only address bits A8 to A1](vdp-fill-address-increment.md).
+ares and jgenesis both read length as the word count (register value + 1) and count SH-2 clock cycles, so a fill of one word takes 10 cycles in both. With the two in agreement and the manual not contradicted, agreement is `consistent`; the reading is still an emulator choice, not a hardware measurement. The wait for FEN after a fill is in [Software waits for FEN to clear after a 32X VDP auto fill](vdp-fill-wait-for-fen.md), and the fill address pattern is in [32X VDP fill increments only address bits A8 to A1](vdp-fill-address-increment.md).
