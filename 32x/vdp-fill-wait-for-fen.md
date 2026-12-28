@@ -20,7 +20,7 @@ A write to the auto fill data register starts a fill of the frame buffer. The ma
 - Emulator: [ares, SH-2 fill register writes](https://github.com/ares-emulator/ares/blob/620acad1fa87ad7e04abc1994621e21932693064/ares/md/m32x/io-internal.cpp#L315-L336). Length, address and data writes are taken whenever the SH-2 has frame buffer access, busy or not.
 - Emulator: [jgenesis, fill register writes](https://github.com/jsgroth/jgenesis/blob/0c8b052428efc1567d902694ca8e70481edf4bf8/backend/s32x-core/src/vdp.rs#L540-L546). Every write to the data register starts a fill, with no busy check.
 - Emulator: [jgenesis, fill busy time](https://github.com/jsgroth/jgenesis/blob/0c8b052428efc1567d902694ca8e70481edf4bf8/backend/s32x-core/src/vdp.rs#L737-L739). The busy period is 7 + 3 x length SH-2 cycles, with a comment citing the official documents.
-- Emulator: [PicoDrive, fill data write](https://github.com/notaz/picodrive/blob/91a378c503e3ae7fa1966b19b55b18f234b98f60/pico/32x/memory.c#L749-L764). The fill is done at once on each data write; FEN is set for a short time only for fills longer than 8 words.
+- Emulator: [PicoDrive, fill data write](https://github.com/notaz/picodrive/blob/91a378c503e3ae7fa1966b19b55b18f234b98f60/pico/32x/memory.c#L749-L764). The fill is done at once on each data write; FEN is set for a short time only for fills longer than 8 words started from the SH-2 side.
 
 ## Notes
 
