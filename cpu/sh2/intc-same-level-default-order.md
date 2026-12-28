@@ -17,7 +17,7 @@ When two or more SH7604 on-chip interrupt sources have the same priority level a
 ## Evidence
 
 - Emulator: [Mednafen (beetle-saturn fork), SH7095 pending interrupt selection](https://github.com/libretro/beetle-saturn-libretro/blob/863e8760cc0a5017419b693821b18b1279f52272/mednafen/ss/sh7095.inc#L4597-L4664). Checks DIVU, then both DMAC channels in order, then the WDT, the SCI and the FRT, and replaces the chosen source only on a strictly higher level, so at equal levels the first in that order is taken, as in the manual.
-- Emulator (dissenting): [MAME, on-chip interrupt selection](https://github.com/mamedev/mame/blob/e88844361c7de950ec9cddb62e1919d4b4f1d822/src/devices/cpu/sh/sh7604.cpp#L1534-L1590). Selection checks the FRT first, then the WDT, then the DMAC, and replaces the chosen source only on a strictly higher level, so at equal levels the FRT is taken before the WDT and the DMAC.
+- Emulator (dissenting): [MAME, on-chip interrupt selection](https://github.com/mamedev/mame/blob/e88844361c7de950ec9cddb62e1919d4b4f1d822/src/devices/cpu/sh/sh7604.cpp#L1534-L1593). Selection checks the FRT first, then the WDT, then the DMAC, and replaces the chosen source only on a strictly higher level, so at equal levels the FRT is taken before the WDT and the DMAC.
 - Emulator (dissenting): [ares, on-chip interrupt selection](https://github.com/ares-emulator/ares/blob/620acad1fa87ad7e04abc1994621e21932693064/ares/component/processor/sh2/sh7604/interrupts.cpp#L4-L28). Checks FRT output compare first, then the DMAC, then the WDT; the first one accepted raises the mask to its level, so at equal levels the FRT is taken before the DMAC and the WDT.
 
 ## Notes
