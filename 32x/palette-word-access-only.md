@@ -24,4 +24,4 @@ The 32X colour palette can be accessed in words only, from both the 68000 and th
 
 ## Notes
 
-The manual does not say what a byte access does, and does not say how a 32-bit SH-2 access to the palette is carried out. ares and jgenesis agree with each other that a byte write from either CPU simply changes the addressed byte, which does not match a palette that takes word accesses only; neither cites a hardware test. The manual states a rule for software rather than a hardware result, so agreement is `conflict`, not `manual-wrong`, until a test ROM shows what a byte write does.
+The manual does not say what a byte access does, and does not say how a 32-bit SH-2 access to the palette is carried out. ares and jgenesis agree with each other that a byte write from either CPU, while that CPU has palette access, simply changes the addressed byte, which does not match a palette that takes word accesses only; neither cites a hardware test. The manual states a rule for software rather than a hardware result, so agreement is `conflict`, not `manual-wrong`, until a test ROM shows what a byte write does.
