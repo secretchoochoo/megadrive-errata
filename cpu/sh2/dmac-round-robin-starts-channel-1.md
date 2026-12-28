@@ -17,7 +17,7 @@ With DMAOR PR = 1 (round-robin), the SH7604 DMAC moves the channel that just tra
 ## Evidence
 
 - Emulator (dissenting): [Mednafen (beetle-saturn fork), round-robin state at power-on](https://github.com/libretro/beetle-saturn-libretro/blob/863e8760cc0a5017419b693821b18b1279f52272/mednafen/ss/sh7095.inc#L487). The round-robin channel pointer starts at 0 at power-on.
-- Emulator (dissenting): [Mednafen (beetle-saturn fork), round-robin DMA loop](https://github.com/libretro/beetle-saturn-libretro/blob/863e8760cc0a5017419b693821b18b1279f52272/mednafen/ss/sh7095.inc#L750-L765). With DMAOR bit 3 set, the channel named by the pointer is tried first and the pointer flips after each try, so channel 0 is served first after power-on; with the bit clear, channel 0 runs before channel 1.
+- Emulator (dissenting): [Mednafen (beetle-saturn fork), round-robin DMA loop](https://github.com/libretro/beetle-saturn-libretro/blob/863e8760cc0a5017419b693821b18b1279f52272/mednafen/ss/sh7095.inc#L750-L783). With DMAOR bit 3 set, the channel named by the pointer is tried first and the pointer flips after each try, so channel 0 is served first after power-on; with the bit clear, channel 0 runs before channel 1.
 
 ## Notes
 
