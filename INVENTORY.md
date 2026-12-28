@@ -93,10 +93,11 @@ Duplicates and revisions:
 - *Service Manual: Sega CD II / Mega CD II, Additional Information (differences between Funai-built and Sony-built units), none shown (no issue number)*: revision of “Service Manual: Sega CD II / Mega CD II, No. 002”
 - *Service Manual Supplement: Sega CD II / Mega CD II, No. 002-2*: revision of “Service Manual: Sega CD II / Mega CD II, No. 002”
 
-## 32X (18)
+## 32X (19)
 
 | Title | Revision | Date | Pages |
 | --- | --- | --- | --- |
+| [SH7604 Hardware Manual](https://segaretro.org/images/2/2c/SH7604_Hardware_Manual.pdf) | ADE-602-085C Rev. 4.0 | 2001-09-19 | 633 |
 | [32X Sample Disk](https://segaretro.org/images/9/95/32XSampleDisk.pdf) | Doc. MAR-40-072094 | unknown | 3 |
 | [32X Sound Simulator Ver. 1.00 (preliminary version)](https://segaretro.org/images/1/1e/32XSoundSimulatorUSInfo.pdf) | Ver. 1.00; Doc. MAR-61-D-040695 | unknown | 24 |
 | [32X Sound Tool Package (preliminary version)](https://segaretro.org/images/c/c0/32XSoundToolPackageInfo.pdf) | Doc. MAR-61-A-040695 | unknown | 12 |
