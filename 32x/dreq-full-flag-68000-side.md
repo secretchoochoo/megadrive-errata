@@ -8,7 +8,7 @@ agreement: "consistent"
 
 # DREQ FIFO full flag on the 68000 side
 
-On the 68000 side the DREQ control register at $A15106 reports the DREQ FIFO full condition in bit 7, with 0 meaning a write can be made and 1 meaning it cannot. The SH-2 view of the same register, at $20004006, places a FULL flag in bit 15 and an EMPTY flag in bit 14 instead, so the flag position depends on which CPU reads it.
+On the 68000 side the DREQ control register at $A15106 reports the DREQ FIFO full condition in bit 7, with 0 meaning a write can be made and 1 meaning it cannot. The SH-2 view of the same register, at $20004006, shows FULL in bit 15 and EMPT in bit 14, but labels them as frame buffer write cache flags, so whether they report the DREQ FIFO from the SH-2 side is not settled (see Notes).
 
 ## Sources
 

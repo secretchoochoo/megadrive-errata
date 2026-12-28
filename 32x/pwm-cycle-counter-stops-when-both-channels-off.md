@@ -24,4 +24,4 @@ The PWM cycle register at $A15132 sets the PWM period. The manual says the cycle
 
 ## Notes
 
-ares, jgenesis and MAME stop the counter with both channels off. PicoDrive keeps it running and its comment points to an unnamed test, with no published result to link. The emulators also differ when a channel is set to the disallowed value 3: ares and jgenesis treat it as off, while MAME runs the timer whenever any output-select bit is set; the manual does not cover that case (see [PWM channel output setting 3 is not allowed](pwm-output-mode-3-not-allowed.md)). Agreement is `consistent`, with PicoDrive as a dissent.
+ares, jgenesis and MAME stop the counter with both channels off. PicoDrive keeps it running and its comment cites a 'mars test' program, with no published source or result to link. The emulators also differ when a channel is set to the disallowed value 3: ares and jgenesis treat it as off, while MAME runs the timer whenever any output-select bit is set; the manual does not cover that case (see [PWM channel output setting 3 is not allowed](pwm-output-mode-3-not-allowed.md)). Agreement is `consistent`, with PicoDrive as a dissent.
