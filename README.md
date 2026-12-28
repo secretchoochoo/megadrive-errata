@@ -20,7 +20,7 @@ Not a hardware reference. For that, use [Plutiedev](https://www.plutiedev.com/) 
 
 ## Where to start
 
-Browse `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/` (one fact per file; every `.md` file in these folders, at any depth, is a note), [INVENTORY.md](INVENTORY.md) for the cited documents, the evidence tables below, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+Browse `cpu/68000/`, `vdp/`, `sound/`, `z80-bus/` and `32x/` (one fact per file; every `.md` file in these folders, at any depth, is a note), [INVENTORY.md](INVENTORY.md) for the cited documents, the evidence tables below, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
 [TEST-ROMS.md](TEST-ROMS.md) maps public test ROMs to the notes they exercise and says which have a recorded hardware result.
 
@@ -47,7 +47,7 @@ agreement: "manual-wrong"
 ---
 ```
 
-The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `area` is free text that the checker does not validate. Notes use `68000` (in `cpu/68000/`), `vdp`, `sound` and `z80-bus`, the same as the folder name. The Scope table below uses the inventory `area` values, which are not the same list.
+The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `area` is free text that the checker does not validate. Notes use `68000` (in `cpu/68000/`), `vdp`, `sound`, `z80-bus` and `32x`, the same as the folder name. The Scope table below uses the inventory `area` values, which are not the same list.
 
 ### Evidence levels
 
@@ -71,6 +71,8 @@ The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `ar
 | `conflict` | Sources disagree and the evidence does not settle it. |
 | `open` | Nothing found beyond the manual yet, or the available evidence is too thin to call. |
 
+When emulators split, a note is `consistent` if the manual and at least two independent emulators agree and the dissenting emulators are fewer, each cited as an `Emulator (dissenting)` bullet; it is `conflict` on a tie, or when a dissent rests on a test ROM or a hardware measurement. A fork or a derived core counts once. This classification is checked in review, not by `tools/check_notes.py`.
+
 `evidence.tsv` lists every evidence item (columns `id`, `evidence_type`, `source_kind`, `project`, `target`, `note`). `source_kind` is `emulator`, `die-derived` (only Nuked-MD and Nuked-OPN2), `test-rom` (the test ROM's pinned source), `test-rom-result` (a published hardware result for that ROM: a GitHub issue comment `.../issues/N#issuecomment-N` or a pinned line of a README in the ROM's repository), `community` or `hardware`; `project` names the emulator or reference. Independence is counted from the link, not from `project`. A fork or mirror counts once when it keeps the emulator's repository name, when its name starts with the name of a known emulator (for example `Genesis-Plus-GX-Wide`), or when it is on the checker's alias list; a renamed fork outside these is caught in review, not by the checker. SingleStepTests vectors are counted as the MAME core they were generated from. Every GitHub link in a note, in any section and in the frontmatter, including protocol-relative `//github.com/...` links, must be `https://github.com/OWNER/REPO/blob/<40-hex commit>/PATH#Ln` (the line anchor is omitted only for binary data files) or an issue comment; the host is matched case-insensitively, and `raw.githubusercontent.com` and gist links are refused. `python3 tools/check_notes.py` (needs PyYAML) checks every note against these rules; `--self-test` shows that it rejects bad notes.
 
 ## Scope
@@ -79,7 +81,7 @@ The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `ar
 | --- | --- | --- | --- |
 | `genesis`, `68000`, `z80`, `sound` | Main system, 68000, Z80 and bus, VDP, YM2612 and PSG | 28 | 64 notes in `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/`. |
 | `mega-cd` | Sub-CPU, CD-ROM drive, CDC, CD-DA/DSP, RF5C164 PCM, word RAM, BIOS | 16 | Catalogued for citation only. No notes planned. |
-| `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 18 | Catalogued for citation only. No notes planned. For 32X errata see the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
+| `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 18 | 23 notes in `32x/`. For 32X errata see also the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
 | `tooling` | CTrac and development-kit guides | 11 | Reference only. |
 
 ## Inventory
