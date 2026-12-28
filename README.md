@@ -1,6 +1,6 @@
 # megadrive-errata
 
-An errata and evidence index for the Sega Mega Drive / Genesis. Each note states one hardware fact from the official Sega and Motorola developer documentation in plain words, cites the page that describes it, and records whether that statement is right, wrong, unclear or disputed. Each fact is graded by its evidence, from the manual alone up through community references, emulator source pinned to a commit, test ROMs and hardware measurements, so the index shows how sure we are.
+An errata and evidence index for the Sega Mega Drive / Genesis and its add-ons, the 32X and the Mega-CD / Sega CD. Each note states one hardware fact from the official Sega, Motorola and Hitachi developer documentation in plain words, cites the page that describes it, and records whether that statement is right, wrong, unclear or disputed. Each fact is graded by its evidence, from the manual alone up through community references, emulator source pinned to a commit, test ROMs and hardware measurements, so the index shows how sure we are.
 
 ## Why it matters
 
@@ -20,7 +20,7 @@ Not a hardware reference. For that, use [Plutiedev](https://www.plutiedev.com/) 
 
 ## Where to start
 
-Browse `cpu/68000/`, `vdp/`, `sound/`, `z80-bus/` and `32x/` (one fact per file; every `.md` file in these folders, at any depth, is a note), [INVENTORY.md](INVENTORY.md) for the cited documents, the evidence tables below, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+Browse `cpu/68000/`, `cpu/sh2/`, `vdp/`, `sound/`, `z80-bus/` and `32x/` (one fact per file; every `.md` file in these folders, at any depth, is a note), [INVENTORY.md](INVENTORY.md) for the cited documents, the evidence tables below, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
 [TEST-ROMS.md](TEST-ROMS.md) maps public test ROMs to the notes they exercise and says which have a recorded hardware result.
 
@@ -47,7 +47,7 @@ agreement: "manual-wrong"
 ---
 ```
 
-The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `area` is free text that the checker does not validate. Notes use `68000` (in `cpu/68000/`), `vdp`, `sound`, `z80-bus` and `32x`, the same as the folder name. The Scope table below uses the inventory `area` values, which are not the same list.
+The `id` equals the note's path without `.md`, with `/` replaced by `-`. The `area` is free text that the checker does not validate. Notes use `68000` (in `cpu/68000/`), `sh2` (in `cpu/sh2/`), `vdp`, `sound`, `z80-bus` and `32x`, the same as the folder name. The Scope table below uses the inventory `area` values, which are not the same list.
 
 ### Evidence levels
 
@@ -80,13 +80,13 @@ When emulators split, a note is `consistent` if the manual and at least two inde
 | Inventory `area` | Hardware covered | Inventory rows | Fact notes |
 | --- | --- | --- | --- |
 | `genesis`, `68000`, `z80`, `sound` | Main system, 68000, Z80 and bus, VDP, YM2612 and PSG | 28 | 64 notes in `cpu/68000/`, `vdp/`, `sound/` and `z80-bus/`. |
-| `mega-cd` | Sub-CPU, CD-ROM drive, CDC, CD-DA/DSP, RF5C164 PCM, word RAM, BIOS | 16 | Catalogued for citation only. No notes planned. |
-| `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 18 | 23 notes in `32x/`. For 32X errata see also the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
+| `mega-cd` | Sub-CPU, CD-ROM drive, CDC, CD-DA/DSP, RF5C164 PCM, word RAM, BIOS | 16 | Catalogued for citation. Notes are planned; none yet. |
+| `32x` | Two SH-2s, frame buffer and VDP, PWM sound, 68000 interface | 19 | Notes in `32x/`, and notes on the SH-2's on-chip peripherals (from the SH7604 manual) in `cpu/sh2/`. For 32X errata see also the 32XDK wiki page [Bugs and quirks](https://github.com/viciious/32XDK/wiki/Bugs-and-quirks). |
 | `tooling` | CTrac and development-kit guides | 11 | Reference only. |
 
 ## Inventory
 
-Browse the documents in [INVENTORY.md](INVENTORY.md), a generated readable view (do not edit it by hand; `python3 tools/make_inventory_md.py` regenerates it and the checker fails when it is stale). `inventory.tsv` is the data: it lists the source documents (Sega Genesis / Mega Drive hardware and development documentation) that notes cite. It holds metadata only. No manual, scan, page image or excerpt is stored in this repository, and `.gitignore` refuses document and image formats. The documents are obtained from Sega Retro (https://segaretro.org/), which is where readers are pointed; nothing is rehosted.
+Browse the documents in [INVENTORY.md](INVENTORY.md), a generated readable view (do not edit it by hand; `python3 tools/make_inventory_md.py` regenerates it and the checker fails when it is stale). `inventory.tsv` is the data: it lists the source documents (Sega Mega Drive / Genesis, 32X and Mega-CD hardware and development documentation, and the CPU manuals) that notes cite. It holds metadata only. No manual, scan, page image or excerpt is stored in this repository, and `.gitignore` refuses document and image formats. The documents are obtained from Sega Retro (https://segaretro.org/), which is where readers are pointed; nothing is rehosted.
 
 One row per file, tab-separated, with a header row.
 
