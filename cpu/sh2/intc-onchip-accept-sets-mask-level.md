@@ -22,4 +22,4 @@ When the SH7604 accepts an interrupt from one of its on-chip peripheral modules 
 
 ## Notes
 
-All three emulators write the accepted source's IPR level into I3-I0, so agreement is `consistent`. jgenesis and PicoDrive do the same. None of the five models the BSC refresh compare-match interrupt, so for that source the fact rests on the manual alone. Which register bits hold each module's level is in [SH7604 IPRA and IPRB bit assignment](intc-ipra-iprb-bit-assignment.md).
+All three emulators write the accepted source's IPR level into I3-I0, so agreement is `consistent`. jgenesis ([exception entry](https://github.com/jsgroth/jgenesis/blob/0c8b052428efc1567d902694ca8e70481edf4bf8/cpu/sh2-emu/src/lib.rs#L483-L485)) and PicoDrive ([interrupt entry](https://github.com/irixxxx/picodrive/blob/6eddbc4b737bb7cf4a1e64f4db6fa9fccdf0a41f/cpu/sh2/sh2.c#L66-L67)) do the same. None of the five raises a BSC refresh compare-match interrupt, so for that source the fact rests on the manual alone. Which register bits hold each module's level is in [SH7604 IPRA and IPRB bit assignment](intc-ipra-iprb-bit-assignment.md).

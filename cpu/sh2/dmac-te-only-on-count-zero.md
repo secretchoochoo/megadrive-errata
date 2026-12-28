@@ -16,10 +16,10 @@ The SH7604 DMAC sets a channel's transfer-end flag TE (CHCR bit 1) only when its
 
 ## Evidence
 
-- Emulator: [MAME, DMA end of transfer](https://github.com/mamedev/mame/blob/c8ce1abda27d38f3e0c60f6e2e0c809ddfa5bc18/src/devices/cpu/sh/sh7604.cpp#L769-L786). TE is set, with TCR at 0, only in the branch reached when the count is used up; clearing DE or DME mid-transfer cancels the channel without setting TE.
-- Emulator: [ares, DMA transfer step](https://github.com/ares-emulator/ares/blob/620acad1fa87ad7e04abc1994621e21932693064/ares/component/processor/sh2/sh7604/dma.cpp#L69-L74). TE is set, and the interrupt flagged when IE is 1, only when the decremented TCR reaches 0; the channel loop stops without touching TE when DE, DME, NMIF or AE stops it.
+- Emulator: [MAME, DMA end of transfer](https://github.com/mamedev/mame/blob/c8ce1abda27d38f3e0c60f6e2e0c809ddfa5bc18/src/devices/cpu/sh/sh7604.cpp#L769-L786). TE is set, with TCR at 0, only in the branch reached when the count is used up.
+- Emulator: [ares, DMA transfer step](https://github.com/ares-emulator/ares/blob/620acad1fa87ad7e04abc1994621e21932693064/ares/component/processor/sh2/sh7604/dma.cpp#L69-L74). TE is set, and the interrupt flagged when IE is 1, only when the decremented TCR reaches 0.
 - Emulator: [Mednafen (beetle-saturn fork), DMA transfer step](https://github.com/libretro/beetle-saturn-libretro/blob/863e8760cc0a5017419b693821b18b1279f52272/mednafen/ss/sh7095.inc#L721-L726). Sets TE only when TCR is 0 after the transfer unit.
 
 ## Notes
 
-The three emulators agree, as do jgenesis and PicoDrive, so agreement is `consistent`. Of them only ares makes NMIF and AE stop the channel explicitly. When an NMI or address error halt falls on the final transfer, TCR still reaches 0 and TE is set. While TE is 1, setting DE does not start a new transfer; TE is cleared by reading it as 1 and then writing 0.
+The three emulators agree, as do jgenesis ([TE at TCR 0](https://github.com/jsgroth/jgenesis/blob/0c8b052428efc1567d902694ca8e70481edf4bf8/cpu/sh2-emu/src/dma.rs#L448-L449)) and PicoDrive ([completion only at TCR 0](https://github.com/irixxxx/picodrive/blob/6eddbc4b737bb7cf4a1e64f4db6fa9fccdf0a41f/pico/32x/sh2soc.c#L585-L606)), so agreement is `consistent`. Of them only ares stops the channel on NMIF and AE explicitly, in [its channel loop guard](https://github.com/ares-emulator/ares/blob/620acad1fa87ad7e04abc1994621e21932693064/ares/component/processor/sh2/sh7604/dma.cpp#L3). When an NMI or address error halt falls on the final transfer, TCR still reaches 0 and TE is set. While TE is 1, setting DE does not start a new transfer; TE is cleared by reading it as 1 and then writing 0.

@@ -22,4 +22,4 @@ WTCSR has no interrupt-enable bit. In interval timer mode (WT/IT = 0) with the t
 
 ## Notes
 
-All three emulators raise the interval interrupt from OVF alone, as do jgenesis and PicoDrive, so agreement is `consistent`. Mednafen also shows OVF left alone in watchdog timer mode, as the manual says. How WTCSR is written is in [SH7604 WTCSR and WTCNT share one write address, selected by the upper byte](wdt-write-key-selects-register.md).
+All three emulators raise the interval interrupt from OVF alone, as do jgenesis ([WDT counter](https://github.com/jsgroth/jgenesis/blob/0c8b052428efc1567d902694ca8e70481edf4bf8/cpu/sh2-emu/src/wdt.rs#L69-L84)) and PicoDrive ([WDT interrupt](https://github.com/irixxxx/picodrive/blob/6eddbc4b737bb7cf4a1e64f4db6fa9fccdf0a41f/pico/32x/sh2soc.c#L258-L275)), so agreement is `consistent`. Mednafen also shows OVF not set in watchdog timer mode, as the manual says. How WTCSR is written is in [SH7604 WTCSR and WTCNT share one write address, selected by the upper byte](wdt-write-key-selects-register.md).

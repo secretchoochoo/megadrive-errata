@@ -22,4 +22,4 @@ The two SH7604 DMAC channels have no separate priority fields: IPRA bits 11-8 se
 
 ## Notes
 
-All three emulators agree, and jgenesis also tests channel 0 first, so agreement is `consistent`. Each channel still has its own vector (VCRDMA0, VCRDMA1). The same register field rule pairs the WDT interval interrupt with the BSC refresh compare-match interrupt, where the WDT is taken first; no emulator above models the BSC half.
+All three emulators agree, and jgenesis also tests channel 0 first ([internal interrupt level](https://github.com/jsgroth/jgenesis/blob/0c8b052428efc1567d902694ca8e70481edf4bf8/cpu/sh2-emu/src/registers.rs#L348-L359)), so agreement is `consistent`. Each channel still has its own vector (VCRDMA0, VCRDMA1). The same register field rule pairs the WDT interval interrupt with the BSC refresh compare-match interrupt, where the WDT is taken first; none of the emulators above raises a BSC compare-match interrupt.

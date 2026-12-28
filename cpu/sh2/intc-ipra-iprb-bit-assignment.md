@@ -23,4 +23,4 @@ The SH7604 sets on-chip interrupt priority levels in two 16-bit registers, four 
 
 ## Notes
 
-The three emulators agree on every field, so agreement is `consistent`; jgenesis uses the same fields. None of them models the BSC refresh compare-match half of IPRA bits 7-4, and the reset and standby behaviour is not covered by the evidence above. How the two DMAC channels are ordered when they share a level is in [SH7604 DMAC channels share one interrupt level](dmac-channels-share-priority-level.md).
+The three emulators agree on every field, so agreement is `consistent`; jgenesis uses the same fields ([IPRA and IPRB access](https://github.com/jsgroth/jgenesis/blob/0c8b052428efc1567d902694ca8e70481edf4bf8/cpu/sh2-emu/src/registers.rs#L158-L212)). None of them models the BSC refresh compare-match half of IPRA bits 7-4, and the reset and standby behaviour is not covered by the evidence above. How the two DMAC channels are ordered when they share a level is in [SH7604 DMAC channels share one interrupt level](dmac-channels-share-priority-level.md).
