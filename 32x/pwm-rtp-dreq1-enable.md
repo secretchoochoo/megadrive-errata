@@ -26,3 +26,5 @@ Bit 7 of the PWM control register, RTP, enables the DREQ1 request that the PWM b
 ## Notes
 
 ares, jgenesis and PicoDrive raise DREQ1 from the PWM timer when RTP is set, and ares and jgenesis let only the SH-2 change the bit. MAME's 68000 write leaves bit 7 unchanged, but no DREQ1 from the PWM was found in its source. Agreement is `consistent`.
+
+The manual names RTP as the DREQ1 enable but gives no timing for the request. In ares, jgenesis and PicoDrive (the timer lines above), DREQ1 is raised on the same PWM timer event that raises the PWM interrupt, so at most once per PWM interrupt period. When the request is dropped again differs between them and is not settled here.
