@@ -1,0 +1,25 @@
+---
+id: "cpu-sh2-dmac-te-only-on-count-zero"
+title: "SH7604 DMAC sets TE only when the transfer count reaches 0"
+area: "sh2"
+evidence: "emulator"
+agreement: "consistent"
+---
+
+# SH7604 DMAC sets TE only when the transfer count reaches 0
+
+The SH7604 DMAC sets a channel's transfer-end flag TE (CHCR bit 1) only when its transfer count register TCR reaches 0. A transfer stopped early, by an NMI, a DMA address error, or software clearing DE in CHCR or DME in DMAOR, leaves TE at 0, so it raises no transfer-end interrupt even with IE set.
+
+## Sources
+
+- *SH7604 Hardware Manual* (ADE-602-085C Rev. 4.0, Hitachi), printed p.240-241, section 9.2.4, bits 2-1 (PDF 256-257); printed p.283, section 9.3.8 (PDF 299). Inventory: `SH7604_Hardware_Manual.pdf`.
+
+## Evidence
+
+- Emulator: [MAME, DMA end of transfer](https://github.com/mamedev/mame/blob/c8ce1abda27d38f3e0c60f6e2e0c809ddfa5bc18/src/devices/cpu/sh/sh7604.cpp#L769-L786). TE is set, with TCR at 0, only in the branch reached when the count is used up; clearing DE or DME mid-transfer cancels the channel without setting TE.
+- Emulator: [ares, DMA transfer step](https://github.com/ares-emulator/ares/blob/620acad1fa87ad7e04abc1994621e21932693064/ares/component/processor/sh2/sh7604/dma.cpp#L69-L74). TE is set, and the interrupt flagged when IE is 1, only when the decremented TCR reaches 0; the channel loop stops without touching TE when DE, DME, NMIF or AE stops it.
+- Emulator: [Mednafen (beetle-saturn fork), DMA transfer step](https://github.com/libretro/beetle-saturn-libretro/blob/863e8760cc0a5017419b693821b18b1279f52272/mednafen/ss/sh7095.inc#L721-L726). Sets TE only when TCR is 0 after the transfer unit.
+
+## Notes
+
+The three emulators agree, as do jgenesis and PicoDrive, so agreement is `consistent`. Of them only ares makes NMIF and AE stop the channel explicitly. When an NMI or address error halt falls on the final transfer, TCR still reaches 0 and TE is set. While TE is 1, setting DE does not start a new transfer; TE is cleared by reading it as 1 and then writing 0.
