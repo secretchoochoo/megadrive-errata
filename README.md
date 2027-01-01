@@ -16,7 +16,7 @@ Emulators, recompilers and homebrew are written against these manuals, so an err
 | DMA to VRAM, blanked 40-cell line | 205 bytes per line | 204 in two emulators; one community source supports 205 | emulator | [details](vdp/dma-bytes-per-blanked-h40-line.md) |
 | Z80 bank register bit order | The first of nine writes is A23 (diagrams) | The first write is A15 and the ninth is A23 | emulator | [details](z80-bus/z80-bank-register-serial-write.md) |
 | Z80 bus request, reading $A11100 | 1 means the 68000 has the bus (Technical Overview; the Software Manual says 0) | 0 means the 68000 has the bus | test-rom | [details](z80-bus/bus-request-register-a11100.md) |
-| 68000 DIVU and DIVS timing | Best and worst cases differ by less than 10 percent | DIVU takes 76 to 136 clocks and DIVS 122 to 156; an overflow ends in 10 to 18 | emulator | [details](cpu/68000/divu-divs-maximum-cycles.md) |
+| 68000 DIVU and DIVS timing | Best and worst cases differ by less than 10 percent | Without overflow, DIVU takes 76 to 136 clocks and DIVS 122 to 156 (register source) | emulator | [details](cpu/68000/divu-divs-maximum-cycles.md) |
 | 68000 TRAP instruction timing | 38 clocks | 34 clocks | emulator | [details](cpu/68000/illegal-instruction-exception-cycles.md) |
 
 Only one of these, the bus request bit, has been confirmed on a real console so far. The rest rely on emulators that agree with each other, which is good evidence but not proof. Hardware results are the most useful thing anyone can add.
