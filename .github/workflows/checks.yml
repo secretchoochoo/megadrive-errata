@@ -28,6 +28,9 @@ jobs:
       - name: Inventory table is current
         run: python3 tools/make_inventory_md.py --check
 
+      - name: Notes list and README errata table are current
+        run: python3 tools/make_notes_md.py --check
+
       - name: Every commit is signed off (DCO)
         if: github.event_name == 'pull_request'
         env:

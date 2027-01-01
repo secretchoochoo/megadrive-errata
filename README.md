@@ -1,32 +1,45 @@
 # megadrive-errata
 
-An errata and evidence index for the Sega Mega Drive / Genesis and its add-ons, the 32X and the Mega-CD / Sega CD. Each note states one hardware fact from the official Sega, Motorola and Hitachi developer documentation in plain words, cites the page that describes it, and records whether that statement is right, wrong, unclear or disputed. Each fact is graded by its evidence, from the manual alone up through community references, emulator source pinned to a commit, test ROMs and hardware measurements, so the index shows how sure we are.
+**Where the official Mega Drive / Genesis manuals are wrong.** This is a list of errors in the developer documentation from Sega, Motorola and Hitachi, including the 32X. Each entry says what the manual claims, on which page, what the hardware is understood to do instead, and what that rests on.
 
-## Why it matters
+Emulators, recompilers and homebrew are written against these manuals, so an error in a manual becomes a bug in the code. Writing the correction down once, with a source, saves the next person from finding it again.
 
-Emulators, recompilers, decompilers and homebrew code are written against the manuals, so a manual error becomes an accuracy bug. A recorded correction with a pinned source saves the next author from rediscovering it.
+## The errata
 
-## Example
+| Topic | The manual says | The evidence shows | Evidence | Note |
+| --- | --- | --- | --- | --- |
+| YM2612 channel 6 stereo | Register B4H | B6H in the second register bank; B4H there is channel 4 | emulator | [details](sound/ym2612-dac-registers.md) |
+| YM2612 status read | Any of the four addresses returns it | Only 4000H is reliable on the discrete YM2612; a later Sega bulletin says so too | emulator | [details](sound/ym2612-ports-and-busy-flag.md) |
+| YM2612 register 27H, channel 3 mode | Modes 10 and 11 are invalid | 10 is CSM mode; 11 acts like 01 | emulator | [details](sound/ym2612-timer-control-register-27h.md) |
+| Byte writes to the VDP data port | A single byte can be written | The byte is written twice, as both halves of a word; later Sega corrections withdraw byte access | emulator | [details](vdp/vram-cram-vsram-access-word-or-long.md) |
+| VSRAM entry width | 10 bits, on one page (other pages say 11) | 11 bits | emulator | [details](vdp/vsram-entry-width.md) |
+| DMA to VRAM, blanked 40-cell line | 205 bytes per line | 204 in two emulators; one community source supports 205 | emulator | [details](vdp/dma-bytes-per-blanked-h40-line.md) |
+| Z80 bank register bit order | The first of nine writes is A23 (diagrams) | The first write is A15 and the ninth is A23 | emulator | [details](z80-bus/z80-bank-register-serial-write.md) |
+| Z80 bus request, reading $A11100 | 1 means the 68000 has the bus (Technical Overview; the Software Manual says 0) | 0 means the 68000 has the bus | test-rom | [details](z80-bus/bus-request-register-a11100.md) |
+| 68000 DIVU and DIVS timing | Best and worst cases differ by less than 10 percent | Without overflow, DIVU takes 76 to 136 clocks and DIVS 122 to 156 (register source) | emulator | [details](cpu/68000/divu-divs-maximum-cycles.md) |
+| 68000 TRAP instruction timing | 38 clocks | 34 clocks | emulator | [details](cpu/68000/illegal-instruction-exception-cycles.md) |
 
-Both manuals name register B4H for channel 6 stereo, but channel 6 pan is B6H in the second bank, as Genesis Plus GX, the die-derived Nuked-OPN2 core and Plutiedev agree. See [YM2612 DAC registers](sound/ym2612-dac-registers.md).
+Only one of these, the bus request bit, has been confirmed on a real console so far. The rest rely on emulators that agree with each other, which is good evidence but not proof. Hardware results are the most useful thing anyone can add.
 
-## Audience
+## The other notes
 
-Emulator authors, recompiler and decompiler developers, homebrew and SGDK programmers, preservationists.
+[NOTES.md](NOTES.md) lists every note by verdict. Besides the errata above it has:
+
+- **Disputed:** sources disagree and nothing settles it yet.
+- **Open:** too little evidence to call.
+- **Checked, the manual is right:** not errata. Checking the manuals turned up many statements that hold, and they stay listed so nobody has to check them again. New ones are no longer added.
+
+There are no Mega-CD / Sega CD notes yet; its manuals are only catalogued in [INVENTORY.md](INVENTORY.md).
 
 ## What it is not
 
-Not a hardware reference. For that, use [Plutiedev](https://www.plutiedev.com/) and the other resources credited below. A note covers one statement from the official documents and its evidence, not the whole subject.
+Not a hardware reference. For that, use [Plutiedev](https://www.plutiedev.com/) and the other resources credited below.
 
-## Where to start
+## Where to go next
 
-Browse `cpu/68000/`, `cpu/sh2/`, `vdp/`, `sound/`, `z80-bus/` and `32x/` (one fact per file; every `.md` file in these folders, at any depth, is a note), [INVENTORY.md](INVENTORY.md) for the cited documents, the evidence tables below, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
-
-[TEST-ROMS.md](TEST-ROMS.md) maps public test ROMs to the notes they exercise and says which have a recorded hardware result.
-
-To write a test ROM for a note and report its result, see [Submitting a test ROM](test-roms/README.md); [`test-roms/`](test-roms/) holds the ROMs contributed here (eight so far, the first of which, `cpu-68000-move-byte-to-an-illegal`, is the template).
-
-[COMMUNITY-SOURCES.md](COMMUNITY-SOURCES.md) lists the community documents checked for evidence (the awesome-megadrive documentation list and SGDK), what was read in each and which notes they support.
+- Found a manual error, or a mistake in a note? See [CONTRIBUTING.md](CONTRIBUTING.md).
+- Have a console? [TEST-ROMS.md](TEST-ROMS.md) lists test ROMs and which still need a hardware result, and [Submitting a test ROM](test-roms/README.md) explains how to write one.
+- Want the sources? [INVENTORY.md](INVENTORY.md) lists the cited documents and [COMMUNITY-SOURCES.md](COMMUNITY-SOURCES.md) the community material that was checked.
 
 ## How to read a note
 
