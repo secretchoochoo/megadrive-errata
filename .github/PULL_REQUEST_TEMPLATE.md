@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] `python3 tools/check_notes.py` passes (and `python3 tools/make_inventory_md.py` was run if `inventory.tsv` changed).
+- [ ] `python3 tools/check_notes.py` passes (and `python3 tools/make_inventory_md.py` was run if `inventory.tsv` changed, `python3 tools/make_notes_md.py` if a note was added or regraded).
 - [ ] Every GitHub evidence link is `blob/<full 40-character SHA>/path#L...` and I opened it and confirmed it shows what the note says.
 - [ ] Every evidence item has a row in `evidence.tsv`, with the right `source_kind` and `project`.
 - [ ] No manual text is copied (only short phrases), and no PDF or page image is added.
